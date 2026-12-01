@@ -31,11 +31,14 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
+      // LiteAPI's card form (built on Stripe) for hotel payments.
+      scriptSrc: ["'self'", 'https://payment-wrapper.liteapi.travel', 'https://js.stripe.com'],
+      frameSrc: ['https://js.stripe.com', 'https://hooks.stripe.com', 'https://*.liteapi.travel'],
+      fontSrc: ["'self'", 'data:', 'https:'],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", 'data:', 'blob:', 'https:'], // https: for supplier hotel photos
       // The traveller app looks up places and countries on OpenStreetMap.
-      connectSrc: ["'self'", 'https://overpass-api.de', 'https://nominatim.openstreetmap.org'],
+      connectSrc: ["'self'", 'https://overpass-api.de', 'https://nominatim.openstreetmap.org', 'https://*.liteapi.travel', 'https://api.stripe.com', 'https://*.stripe.com'],
       manifestSrc: ["'self'"],
       workerSrc: ["'self'"],
     },

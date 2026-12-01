@@ -34,7 +34,10 @@ const stayRequestSchema = new mongoose.Schema({
   budget: { type: { _id: false, amountCents: Number, currency: String, per: String }, default: null },
   summary: { type: String, required: true },
   notes: { type: String, default: null },
-  status: { type: String, enum: ['new', 'in_progress', 'quoted', 'booked', 'completed', 'cancelled', 'closed'], default: 'new', index: true },
+  status: { type: String, enum: ['awaiting_payment', 'new', 'in_progress', 'quoted', 'booked', 'completed', 'cancelled', 'closed'], default: 'new', index: true },
+  // Booked and paid by card in the app: who stays, and the payment with LiteAPI.
+  guest: { type: { _id: false, firstName: String, lastName: String, email: String, phone: String }, default: null },
+  checkout: { type: { _id: false, provider: String, prebookId: String, transactionId: String, amountCents: Number, currency: String, refundable: Boolean, startedAt: Date, paidAt: Date, bookingId: String, test: Boolean }, default: null },
   agentId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   quoteId: { type: mongoose.Schema.Types.ObjectId, ref: 'Quote', default: null },
   reference: { type: String, default: null }, // hotel or rental confirmation number, once booked

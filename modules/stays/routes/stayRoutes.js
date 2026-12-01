@@ -7,6 +7,7 @@
 const express = require('express');
 const { notifyLater, notifyStaffLater, quoteMessage, statusMessage } = require('../../../core/push/notify');
 const autoQuote = require('../../agency/services/autoQuote');
+const checkout = require('../services/checkout');
 const { priceFor } = require('../services/hotelSearch');
 const { authenticate, requireRole } = require('../../../core/middleware/auth');
 const { validateParams } = require('../../../core/middleware/validators');
@@ -93,6 +94,26 @@ router.post('/requests', authenticate, async (req, res) => {
   publish('stay_request', { id: r._id, branchId: r.ngoBranch });
   if (!quote) notifyStaffLater(r.ngoBranch, { title: `New ${r.kind === 'car' ? 'car hire' : 'hotel'} request needs your price`, body: r.summary || '', tag: `stay-${r._id}` });
   res.status(201).json({ request: await travellerOut(r, who.client) });
+});
+
+// ── Book and pay by card (hotels) ───────────────────────────────────────────
+router.post('/checkout', authenticate, searchLimiter, async (req, res) => {
+  const who = await resolveClient(req.user, req.body && req.body.clientId, { booking: true });
+  if (who.error) return res.status(who.status).json({ error: who.error, ...(who.upgrade ? { upgrade: true, code: who.code } : {}) });
+  try {
+    const r = await checkout.start(req.user, req.body, { clientId: who.clientId, today: today() });
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    res.status(201).json(r);
+  } catch (e) {
+    console.error(`[hotel checkout] start: ${e.message}`);
+    res.status(502).json({ error: 'The hotel supplier did not answer. Please try again.' });
+  }
+});
+
+router.post('/checkout/:id/complete', authenticate, idParam, async (req, res) => {
+  const r = await checkout.complete(req.user, req.params.id);
+  if (r.error) return res.status(r.status).json({ error: r.error });
+  res.json({ request: await travellerOut(r.request, await clientOf(r.request)), already: !!r.already });
 });
 
 router.get('/requests', authenticate, async (req, res) => {

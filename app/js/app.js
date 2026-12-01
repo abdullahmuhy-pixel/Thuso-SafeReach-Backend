@@ -146,6 +146,9 @@ async function boot() {
   await loadPlatform();
   window.addEventListener('hashchange', render);
   onSessionChange(() => { refreshAlertsDot(); render(); });
+  // Back from the card payment form: confirm the booking.
+  const back = new URLSearchParams(location.search).get('checkout');
+  if (back && /^[a-f0-9]{24}$/i.test(back)) history.replaceState(null, '', location.pathname + '#/stays/paid/' + back);
   if (!location.hash) history.replaceState(null, '', '#/home');
   await render();
   if (window.__appStarted) window.__appStarted();

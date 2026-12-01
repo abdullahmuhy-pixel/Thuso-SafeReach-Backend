@@ -169,36 +169,110 @@ function hotelCard(x, q, nights) {
         h('button.btn', { onclick: () => bookSheet(x, q, nights) }, 'Book this'))));
 }
 
+// Book and pay by card: the price shown already includes everything. The
+// traveller enters the guest's details, pays in LiteAPI's card form, and the
+// room is booked at once.
 function bookSheet(x, q, nights) {
+  if (!session.signedIn) { toast('Sign in to book'); go('profile'); return; }
+  const user = session.user || {};
+  const [first, ...rest] = String(user.fullName || '').split(/\s+/);
   sheet('Book ' + x.name, close => {
     const err = h('div.notice.danger.hidden');
     const form = h('form.form', { novalidate: true }, err,
       h('dl.kv',
         h('dt', 'Dates'), h('dd', `${dateLabel(q.checkIn)} to ${dateLabel(q.checkOut)} (${nights} night${nights === 1 ? '' : 's'})`),
         h('dt', 'Guests'), h('dd', `${q.rooms} room${q.rooms === 1 ? '' : 's'}, ${q.adults} adult${q.adults === 1 ? '' : 's'}${q.children ? `, ${q.children} child${q.children === 1 ? '' : 'ren'}` : ''}`),
-        h('dt', 'Price shown'), h('dd', money(x.price.amount, x.price.currency))),
-      h('p.small.muted', 'An agent checks the room is still available at this price and sends you a quote to accept and pay in the app. Hotel prices can change until it is booked.'),
-      h('label.field', 'Anything we should know (optional)', h('textarea', { name: 'notes', rows: 2, maxlength: 1000, placeholder: 'e.g. late arrival, children\'s ages, a quiet room' })),
-      consentBox(),
-      h('button.btn.block', { type: 'submit' }, 'Send to an agent'));
+        h('dt', 'Room'), h('dd', [x.room, x.board].filter(Boolean).join(', ') || 'Standard'),
+        h('dt', 'Total'), h('dd', h('b', money(x.price.amount, x.price.currency)), x.taxesIncluded === false ? ' plus local taxes paid at the hotel' : '')),
+      h('p.small.muted', { style: 'margin:0' }, 'Main guest, as on their ID. The confirmation goes to this email.'),
+      h('div.cols',
+        h('label.field', 'First name', h('input', { name: 'firstName', required: true, maxlength: 60, value: first || '', autocomplete: 'given-name' })),
+        h('label.field', 'Last name', h('input', { name: 'lastName', required: true, maxlength: 60, value: rest.join(' '), autocomplete: 'family-name' }))),
+      h('div.cols',
+        h('label.field', 'Email', h('input', { name: 'email', type: 'email', required: true, maxlength: 200, value: store.get('bookingEmail') || '', autocomplete: 'email' })),
+        h('label.field', 'Phone', h('input', { name: 'phone', type: 'tel', maxlength: 20, value: user.phoneNumber || '', autocomplete: 'tel' }))),
+      x.refundable ? h('p.small', { style: 'margin:0' }, icon('check', 'sm'), ' Free cancellation', x.freeCancelUntil ? ` until ${dateLabel(String(x.freeCancelUntil).slice(0, 10))}` : '') : h('p.small', { style: 'margin:0' }, 'This rate cannot be refunded.'),
+      h('button.btn.block', { type: 'submit' }, `Continue to payment`));
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const d = formData(form);
-      if (!d.consent) { err.textContent = 'Please tick the box to agree to how we handle your request.'; err.classList.remove('hidden'); return; }
+      err.classList.add('hidden');
+      const btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Checking the price';
       try {
-        const sent = await post('/stays/requests', {
-          kind: 'hotel', consent: true, destination: q.destination, checkIn: q.checkIn, checkOut: q.checkOut,
-          rooms: q.rooms, adults: q.adults, children: q.children, minStars: q.minStars || null, notes: d.notes || null,
-          offer: { provider: 'liteapi', hotelId: x.id, name: x.name.slice(0, 160), amount: x.price.amount, currency: x.price.currency, room: x.room ? x.room.slice(0, 160) : null, board: x.board ? x.board.slice(0, 160) : null, refundable: !!x.refundable },
+        store.set('bookingEmail', d.email);
+        const r = await post('/stays/checkout', {
+          hotelId: x.id, name: x.name.slice(0, 160), destination: q.destination, checkIn: q.checkIn, checkOut: q.checkOut,
+          rooms: q.rooms, adults: q.adults, children: q.children, currency: x.price.currency,
+          guest: { firstName: d.firstName, lastName: d.lastName, email: d.email, phone: d.phone || null },
         });
-        close();
-        if (sent.request && sent.request.quote) { toast('Your quote is ready. Accept it and pay to book.'); go('trips/quotes'); }
-        else { toast('Sent. We will confirm the price and send you a quote.'); go('stays/hotels/requests'); }
-      } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+        try { sessionStorage.setItem('checkout:' + r.checkout.id, JSON.stringify({ ...r.checkout, hotel: x.name, photo: x.photo || null })); } catch { /* private mode */ }
+        close(); go('stays/pay/' + r.checkout.id);
+      } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'Continue to payment'; }
     });
     return form;
   });
 }
+
+// LiteAPI's card form (it handles 3-D Secure). After paying, the browser
+// comes back to this app with ?checkout=<id> and the booking is confirmed.
+const PAY_SCRIPT = 'https://payment-wrapper.liteapi.travel/dist/liteAPIPayment.js?v=a1';
+function loadPayScript() {
+  if (window.LiteAPIPayment) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = PAY_SCRIPT; sc.onload = resolve; sc.onerror = () => reject(new Error('The card form could not load. Check your connection.'));
+    document.head.append(sc);
+  });
+}
+
+async function payPage(view, id) {
+  let c = null;
+  try { c = JSON.parse(sessionStorage.getItem('checkout:' + id) || 'null'); } catch { c = null; }
+  view.append(h('a.btn.ghost.sm', { href: '#/stays/hotels', style: 'padding-left:0;margin-bottom:6px' }, 'Back to hotels'), h('h1', 'Pay and book'));
+  if (!c) { view.append(errorBox('This payment has expired. Search again and pick the hotel.')); return; }
+  const target = h('div#lite-pay', skeleton(2));
+  view.append(
+    h('div.card', h('div.row.between', h('div', h('b', c.hotel), h('div.small.muted', [c.room, c.board].filter(Boolean).join(', '))), h('div.price', money(c.amountCents / 100, c.currency))),
+      h('p.small.muted', { style: 'margin:8px 0 0' }, `${c.refundable ? 'Free cancellation. ' : 'Non-refundable. '}Paid securely by card to our booking partner LiteAPI (Nuitée), who appears on your statement.`)),
+    c.test ? h('div.notice', { style: 'margin-top:16px' }, h('b', 'Test mode. '), 'Use card 4242 4242 4242 4242, any future date and any 3 digits. No money is taken.') : null,
+    h('div.card', { style: 'margin-top:16px' }, target));
+  try {
+    await loadPayScript();
+    target.replaceChildren();
+    const back = `${location.origin}${location.pathname}?checkout=${encodeURIComponent(id)}`;
+    const pay = new window.LiteAPIPayment({
+      publicKey: c.publicKey, secretKey: c.secretKey, returnUrl: back, targetElement: '#lite-pay',
+      appearance: { theme: 'flat' }, options: { business: { name: c.business || 'Boardright' } },
+    });
+    pay.handlePayment();
+  } catch (e) { target.replaceChildren(errorBox(e)); }
+}
+
+async function paidPage(view, id) {
+  view.append(h('h1', 'Your booking'));
+  const box = h('div.card', h('p', 'Confirming your room with the hotel...'));
+  view.append(box);
+  const tryNow = async () => {
+    box.replaceChildren(h('p', 'Confirming your room with the hotel...'));
+    try {
+      const r = await post(`/stays/checkout/${id}/complete`, {});
+      try { sessionStorage.removeItem('checkout:' + id); } catch { /* fine */ }
+      const b = r.request;
+      box.replaceChildren(
+        h('div.row', { style: 'gap:10px' }, h('span.badge.ok', 'Booked'), h('b', b.offer ? b.offer.name : 'Hotel')),
+        h('dl.kv', { style: 'margin-top:12px' },
+          h('dt', 'Dates'), h('dd', `${dateLabel(b.hotel.checkIn)} to ${dateLabel(b.hotel.checkOut)}`),
+          h('dt', 'Reference'), h('dd', h('b', b.reference || '')),
+          b.offer ? [h('dt', 'Paid'), h('dd', money(b.offer.amountCents / 100, b.offer.currency))] : null),
+        h('p.small.muted', 'Show the reference at check-in. A confirmation also goes to the email you gave.'),
+        h('a.btn.secondary', { href: '#/stays/hotels/requests' }, 'My bookings'));
+    } catch (e) {
+      box.replaceChildren(errorBox(e), h('div.row', { style: 'margin-top:12px' }, h('button.btn', { onclick: tryNow }, 'Check again'), h('a.btn.ghost', { href: '#/stays/hotels' }, 'Back to hotels')));
+    }
+  };
+  tryNow();
+}
+
 
 async function hotelSearchPage(view, route, opts, ctx) {
   const q = route.query || {};
@@ -294,6 +368,8 @@ async function requestsPage(view, kind, ctx) {
 }
 
 export async function render(view, route, ctx) {
+  if (route.rest[0] === 'pay' && route.rest[1]) return payPage(view, route.rest[1]);
+  if (route.rest[0] === 'paid' && route.rest[1]) return paidPage(view, route.rest[1]);
   const which = route.rest[0] === 'cars' ? 'cars' : 'hotels';
   const kind = which === 'cars' ? 'car' : 'hotel';
   const page = route.rest[1] === 'requests' ? 'requests' : 'new';

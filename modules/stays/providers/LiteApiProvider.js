@@ -121,15 +121,21 @@ class LiteApiProvider {
   // Booking: hold the offer at its current price, then confirm it. Payment is
   // taken from the agency's account with LiteAPI (ACC_CREDIT_CARD); in the
   // sandbox nothing is charged.
-  async prebook(offerId) {
-    const r = await this.call('/rates/prebook', { method: 'POST', base: BOOK, body: { offerId, usePaymentSdk: false } });
+  // usePaymentSdk: the traveller pays LiteAPI by card in the app (LiteAPI's
+  // payment form); the answer then carries secretKey and transactionId.
+  async prebook(offerId, { usePaymentSdk = false } = {}) {
+    const r = await this.call('/rates/prebook', { method: 'POST', base: BOOK, body: { offerId, usePaymentSdk } });
     const d = r.data || {};
     if (!d.prebookId) throw new Error('LiteAPI prebook: no prebookId');
-    return { prebookId: d.prebookId, price: Number(d.price), currency: d.currency, priceDifferencePercent: Number(d.priceDifferencePercent) || 0 };
+    const refundable = ((d.roomTypes || [])[0] || {}).rates && ((d.roomTypes[0].rates[0] || {}).cancellationPolicies || {}).refundableTag === 'RFN';
+    return { prebookId: d.prebookId, price: Number(d.price), currency: d.currency, priceDifferencePercent: Number(d.priceDifferencePercent) || 0,
+      secretKey: d.secretKey || null, transactionId: d.transactionId || null, refundable: !!refundable };
   }
 
-  async book({ prebookId, holder, guests, clientReference }) {
-    const r = await this.call('/rates/book', { method: 'POST', base: BOOK, body: { prebookId, clientReference, holder, guests, payment: { method: 'ACC_CREDIT_CARD' } } });
+  // payment: { method: 'TRANSACTION_ID', transactionId } after the traveller
+  // paid by card, or the agency's own card on the LiteAPI account.
+  async book({ prebookId, holder, guests, clientReference, payment = { method: 'ACC_CREDIT_CARD' } }) {
+    const r = await this.call('/rates/book', { method: 'POST', base: BOOK, body: { prebookId, clientReference, holder, guests, payment } });
     const d = r.data || {};
     return { bookingId: d.bookingId || null, status: d.status || null, hotelConfirmationCode: d.hotelConfirmationCode || null, price: Number(d.price), currency: d.currency, sandbox: !!r.sandbox };
   }

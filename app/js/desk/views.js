@@ -258,7 +258,13 @@ async function fees(view, route, ctx) {
     } }, 'Save');
     return h('tr', td('Service', h('b', s.name), h('div.small.muted', s.countryName)), td('Your fee', h('div.row', { style: 'gap:6px' }, cur, amt)), td('', save));
   };
-  view.append(head('Service fees', 'Your fee for helping book each appointment. With a fee set, the traveller gets the quote at once and can pay straight away.'),
+  const pct = h('input', { inputmode: 'decimal', value: String(r.commissions.hotels ?? 0), style: 'max-width:90px', 'aria-label': 'Hotel commission percent' });
+  const commissionCard = h('div.card', { style: 'margin-bottom:16px' }, h('h2', 'Your commission'),
+    h('p.small.muted', { style: 'margin-top:0' }, 'Added on top of the supplier price. Travellers see and pay the full price by card; the supplier pays your share to you.'),
+    h('div.row', { style: 'gap:8px;align-items:center' }, h('b', 'Hotels'), pct, h('span', '%'),
+      h('button.btn.sm', { onclick: async () => { try { const x = await put('/agency/fees/commission/hotels', { percent: Number(pct.value) }); toast(`Hotel commission: ${x.percent}%`); } catch (ex) { toast(ex.message); } } }, 'Save')),
+    h('p.small.muted', { style: 'margin:8px 0 0' }, 'Flights and car hire: coming with their booking suppliers.'));
+  view.append(head('Prices', 'Your commission on bookings, and your fee for appointment help'), commissionCard,
     table(['Service', 'Your fee', ''], r.services.map(row)),
     h('p.small.muted', { style: 'margin-top:12px' }, 'Official government fees are never included: travellers pay those on the official portal. Live-priced hotels are quoted automatically at the supplier price.'));
 }
@@ -362,7 +368,7 @@ async function more(view, route, ctx) {
     ctx.isAdmin ? ['#/staff', 'key', 'Staff and accounts'] : null,
     ctx.isAdmin ? ['#/branches', 'building', 'Branches'] : null,
     ctx.isAdmin && ctx.modules.includes('agency') ? ['#/plans', 'wallet', 'Agency plans'] : null,
-    ctx.isAdmin && ctx.modules.includes('agency') ? ['#/fees', 'quote', 'Service fees'] : null,
+    ctx.isAdmin && ctx.modules.includes('agency') ? ['#/fees', 'quote', 'Prices and commission'] : null,
     ['#/account', 'user', 'My account'],
   ].filter(Boolean);
   view.append(head('More'), h('div.grid.two', items.map(([href, ic, label]) => h('a.card.link.tool', { href }, h('span.tool-icon', icon(ic)), h('div', h('h3', { style: 'margin:10px 0 0' }, label))))));
@@ -383,7 +389,7 @@ export const ROUTES = {
   staff: { title: 'Staff', render: staff },
   branches: { title: 'Branches', render: branches },
   plans: { title: 'Agency plans', render: plans },
-  fees: { title: 'Service fees', render: fees },
+  fees: { title: 'Prices', render: fees },
   account: { title: 'My account', render: account },
   more: { title: 'More', render: more },
 };

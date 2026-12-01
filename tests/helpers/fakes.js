@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let seq = 1;
 const oid = () => (seq++).toString(16).padStart(24, '0'); // always a valid 24-char hex ObjectId
 
-const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], stayRequests: [], documents: [], documentBlobs: {}, documentFolders: [], agencyClients: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, pushSubs: [], agencyPlans: [], agencySubs: [], fees: [], reminders: new Set(), failNext: new Set() };
+const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], stayRequests: [], documents: [], documentBlobs: {}, documentFolders: [], agencyClients: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, pushSubs: [], agencyPlans: [], agencySubs: [], fees: [], reminders: new Set(), settings: {}, failNext: new Set() };
 
 // Lets a test make one repository method throw once, to prove the API
 // survives an unexpected failure instead of crashing.
@@ -184,6 +184,11 @@ const ReminderRepository = {
     return { services: clone(state.serviceRequests.filter(old)), stays: clone(state.stayRequests.filter(old)) };
   },
   async weekCounts() { return { services: state.serviceRequests.length, stays: state.stayRequests.length, quotes: state.quotes.length, bookings: clone(state.bookings), agencies: state.users.filter(u => u.accountType === 'agency').length }; },
+};
+
+const SettingRepository = {
+  async get(key) { return key in state.settings ? clone(state.settings[key]) : null; },
+  async set(key, value) { state.settings[key] = clone(value); return value; },
 };
 
 const PushSubscriptionRepository = {
@@ -367,7 +372,7 @@ const StayRequestRepository = {
     state.stayRequests.push(r); return clone(r);
   },
   async findById(id) { return withPeople(byId(state.stayRequests, id)); },
-  async findByUser(userId) { return state.stayRequests.filter(r => r.userId === String(userId)).reverse().map(clone); },
+  async findByUser(userId) { return state.stayRequests.filter(r => r.userId === String(userId) && r.status !== 'awaiting_payment').reverse().map(clone); },
   async countOpenByUser(userId) { return state.stayRequests.filter(r => r.userId === String(userId) && ['new', 'in_progress', 'quoted', 'booked'].includes(r.status)).length; },
   async update(id, fields, entry) {
     const r = byId(state.stayRequests, id);
@@ -466,6 +471,8 @@ function reset() {
   state.agencySubs = [];
   state.fees = [];
   state.reminders = new Set();
+  state.settings = {};
+  require('../../core/settings/commission')._clear();
   state.counters = {};
   state.failNext.clear();
 }
@@ -500,10 +507,11 @@ function installAll() {
   replaceModule(projectFile('modules/agency/repositories/SubscriptionRepository'), SubscriptionRepository);
   replaceModule(projectFile('modules/agency/repositories/FeeRepository'), FeeRepository);
   replaceModule(projectFile('modules/reminders/repositories/ReminderRepository'), ReminderRepository);
+  replaceModule(projectFile('core/settings/SettingRepository'), SettingRepository);
   replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
   // 127.0.0.1; they are a library concern, not something we are testing here.
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());
 }
 
-module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyClientRepository, AgencyRepository, StayRequestRepository, PushSubscriptionRepository, SubscriptionRepository, FeeRepository, ReminderRepository, ROOT };
+module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyClientRepository, AgencyRepository, StayRequestRepository, PushSubscriptionRepository, SubscriptionRepository, FeeRepository, ReminderRepository, SettingRepository, ROOT };

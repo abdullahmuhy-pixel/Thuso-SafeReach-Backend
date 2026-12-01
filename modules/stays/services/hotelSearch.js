@@ -2,6 +2,7 @@
 // key is set. Results are cached for ten minutes per identical search so a
 // traveller paging back and forth does not cost a new supplier call.
 const { LiteApiProvider } = require('../providers/LiteApiProvider');
+const { commission } = require('../../../core/settings/commission');
 
 const TTL_MS = 10 * 60 * 1000;
 const CACHE_MAX = 200;
@@ -20,7 +21,8 @@ function setProvider(p) { provider = p; cache.clear(); }
 async function searchHotels(q, now = Date.now()) {
   const p = getProvider();
   if (!p) return null;
-  const key = JSON.stringify(q);
+  p.margin = await commission('hotels'); // your percentage, included in every price shown
+  const key = JSON.stringify({ ...q, margin: p.margin });
   const hit = cache.get(key);
   if (hit && now - hit.at < TTL_MS) return { ...hit.result, cached: true };
   const out = await p.search(q);
@@ -40,6 +42,7 @@ async function priceFor(request, nationality) {
   const p = getProvider();
   if (!p || typeof p.rateFor !== 'function' || !request.offer || !request.hotel) return null;
   if (p.sandbox && !testPricesAllowed()) return null; // never quote test prices to real travellers
+  p.margin = await commission('hotels');
   const h = request.hotel;
   return p.rateFor({ hotelId: request.offer.hotelId, checkIn: h.checkIn, checkOut: h.checkOut, rooms: h.rooms || 1, adults: h.adults || 1,
     children: h.children || 0, currency: request.offer.currency, nationality });

@@ -13,7 +13,7 @@ const MAX_RENTAL_DAYS = 90;
 
 const OPEN = ['new', 'in_progress', 'quoted', 'booked'];
 const STATUS_LABEL = {
-  new: 'Received', in_progress: 'An agent is looking for options', quoted: 'Quote sent',
+  awaiting_payment: 'Waiting for card payment', new: 'Received', in_progress: 'An agent is looking for options', quoted: 'Quote sent',
   booked: 'Booked', completed: 'Done', cancelled: 'Cancelled', closed: 'Closed',
 };
 // Staff moves. "quoted" is set only by sending a quote.
