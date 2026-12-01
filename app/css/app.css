@@ -420,3 +420,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
   border-radius: 10px; color: var(--text-2); font-weight: 700; font-size: .92rem; text-decoration: none; white-space: nowrap; }
 .seg a[aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .checks { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+
+/* Hotel results */
+.card.hotel { padding: 0; overflow: hidden; display: grid; }
+.hotel-photo { width: 100%; height: 170px; object-fit: cover; display: block; background: var(--surface-2); }
+.hotel-body { padding: 14px 16px 16px; }
+@media (min-width: 640px) { .card.hotel { grid-template-columns: 220px 1fr; } .hotel-photo { height: 100%; min-height: 170px; } }

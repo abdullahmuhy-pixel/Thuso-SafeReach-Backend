@@ -17,6 +17,12 @@ const { CURRENCIES } = require('../../agency/services/money');
 const AgencyClientRepository = require('../../appointments/repositories/AgencyClientRepository');
 const { resolveClient, isAgency } = require('../../appointments/services/clientAccess');
 const rules = require('../services/rules');
+const { searchHotels, getProvider } = require('../services/hotelSearch');
+const rateLimit = require('express-rate-limit');
+
+// Live price searches cost a supplier call each: keep them to a sensible pace.
+const searchLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false });
+const NOT_CONNECTED = 'Live hotel prices are not connected yet. Send a request and an agent will find options for you.';
 
 const router = express.Router();
 const today = () => new Date().toISOString().slice(0, 10);
@@ -28,8 +34,22 @@ const vatDefault = () => { const v = Number(process.env.AGENCY_VAT_RATE || 0); r
 router.get('/options', (req, res) => res.json({
   kinds: rules.KIND_LABEL, hotelWants: rules.HOTEL_WANTS, carTypes: rules.CAR_TYPES, transmissions: rules.TRANSMISSIONS,
   carExtras: rules.CAR_EXTRAS, currencies: CURRENCIES, currency: brand().currency,
+  liveHotelPrices: !!getProvider(),
   maxNights: rules.MAX_NIGHTS, maxRentalDays: rules.MAX_RENTAL_DAYS,
 }));
+
+router.get('/hotels/search', searchLimiter, async (req, res) => {
+  if (!getProvider()) return res.status(503).json({ error: NOT_CONNECTED, connected: false });
+  const v = rules.validateSearch(req.query, today(), { currency: brand().currency, nationality: brand().country });
+  if (!v.ok) return res.status(400).json({ error: v.error });
+  try {
+    const result = await searchHotels(v.query);
+    res.json({ query: v.query, ...result });
+  } catch (e) {
+    console.error('[stays] hotel search failed:', e.message);
+    res.status(502).json({ error: 'Hotel prices are not available right now. Try again in a moment, or send a request instead.' });
+  }
+});
 
 // What a traveller may see of the quote that answers their request.
 async function quoteSummary(r) {
@@ -143,7 +163,7 @@ router.get('/desk/requests/:id', ...staff, idParam, async (req, res) => {
   res.json({
     request: deskView(r, await clientOf(r)),
     quote: quote ? { _id: quote._id, number: quote.number, status: quote.status, totalCents: quote.totalCents, currency: quote.currency, validUntil: quote.validUntil || null } : null,
-    suggestedLine: rules.suggestedLine(r), currency: (r.budget && r.budget.currency) || brand().currency, vatRate: vatDefault(),
+    suggestedLine: rules.suggestedLine(r), currency: (r.offer && r.offer.currency) || (r.budget && r.budget.currency) || brand().currency, vatRate: vatDefault(),
   });
 });
 
@@ -187,7 +207,7 @@ router.post('/desk/requests/:id/quote', ...staff, idParam, async (req, res) => {
   const b = req.body && typeof req.body === 'object' ? req.body : {};
   const fallbackKind = rules.suggestedLine(r).kind;
   const lines = Array.isArray(b.lines) ? b.lines.map(l => (l && typeof l === 'object' ? { kind: fallbackKind, ...l } : l)) : b.lines;
-  const v = agencyRules.validateQuote({ currency: b.currency || (r.budget && r.budget.currency) || brand().currency, vatRate: b.vatRate, lines, validUntil: b.validUntil, notes: b.notes }, { defaultVatRate: vatDefault() });
+  const v = agencyRules.validateQuote({ currency: b.currency || (r.offer && r.offer.currency) || (r.budget && r.budget.currency) || brand().currency, vatRate: b.vatRate, lines, validUntil: b.validUntil, notes: b.notes }, { defaultVatRate: vatDefault() });
   if (!v.ok) return res.status(400).json({ error: v.error });
   if (v.value.validUntil && v.value.validUntil < today()) return res.status(400).json({ error: 'validUntil cannot be in the past' });
 

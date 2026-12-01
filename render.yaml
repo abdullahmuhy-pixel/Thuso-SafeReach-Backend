@@ -66,6 +66,11 @@ services:
         sync: false
       - key: DUFFEL_TOKEN
         sync: false
+      # Hotels: live prices from LiteAPI (sand_... test key, then prod_...)
+      - key: LITEAPI_KEY
+        sync: false
+      - key: LITEAPI_MARGIN
+        sync: false
       - key: FX_RATES
         value: '{"USD":18.0,"EUR":19.5,"GBP":23.0}'
       - key: FLIGHT_WATCH_INTERVAL_HOURS

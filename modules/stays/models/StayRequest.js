@@ -29,6 +29,8 @@ const stayRequestSchema = new mongoose.Schema({
   ngoBranch: { type: mongoose.Schema.Types.ObjectId, ref: 'NGOBranch', default: null, index: true },
   hotel: { type: hotelSchema, default: null },
   car: { type: carSchema, default: null },
+  // A hotel picked from live prices, with the price the traveller saw.
+  offer: { type: { _id: false, provider: String, hotelId: String, name: String, amountCents: Number, currency: String, room: String, board: String, refundable: Boolean }, default: null },
   budget: { type: { _id: false, amountCents: Number, currency: String, per: String }, default: null },
   summary: { type: String, required: true },
   notes: { type: String, default: null },

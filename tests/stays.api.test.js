@@ -191,3 +191,55 @@ describe('agencies and account deletion', () => {
     assert.equal(state.stayRequests.length, 0);
   });
 });
+
+describe('live hotel prices', () => {
+  const hotelSearch = require('../modules/stays/services/hotelSearch');
+  const search = (qs, token) => app.api('GET', '/api/stays/hotels/search?' + new URLSearchParams(qs), { token });
+  const qs = { destination: 'Lagos', checkIn: inDays(10), checkOut: inDays(12), adults: '2', currency: 'NGN' };
+
+  it('say clearly when no supplier is connected', async () => {
+    hotelSearch.setProvider(null);
+    const r = await search(qs);
+    assert.equal(r.status, 503);
+    assert.match(r.body.error, /not connected/);
+    assert.equal((await app.api('GET', '/api/stays/options')).body.liveHotelPrices, false);
+  });
+
+  it('return supplier prices, cache them, and keep the picked hotel on the request', async () => {
+    let calls = 0;
+    hotelSearch.setProvider({ name: 'LiteAPI', sandbox: true, async search(q) {
+      calls++;
+      assert.equal(q.currency, 'NGN'); assert.equal(q.adults, 2); assert.equal(q.nationality, 'ZA');
+      return { place: { placeId: 'P1', name: 'Lagos' }, hotels: [{ id: 'lp1', name: 'Eko Hotel', price: { amount: 450000, currency: 'NGN' }, perNight: 225000, stars: 5 }] };
+    } });
+    try {
+      const r = await search(qs);
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      assert.equal(r.body.hotels[0].name, 'Eko Hotel');
+      assert.equal(r.body.sandbox, true);
+      assert.equal((await search(qs)).body.cached, true);
+      assert.equal(calls, 1);
+      assert.equal((await search({ ...qs, checkOut: inDays(9) })).status, 400);
+      assert.equal((await app.api('GET', '/api/stays/options')).body.liveHotelPrices, true);
+
+      const m = await addUser();
+      const req = await hotel(m.token, { checkOut: inDays(12), offer: { provider: 'liteapi', hotelId: 'lp1', name: 'Eko Hotel', amount: 450000, currency: 'NGN', board: 'Breakfast included', refundable: true } });
+      assert.equal(req.status, 201, JSON.stringify(req.body));
+      assert.equal(req.body.request.offer.amountCents, 45000000);
+      const agent = await addUser({ role: 'coordinator' });
+      const d = await app.api('GET', `/api/stays/desk/requests/${req.body.request._id}`, { token: agent.token });
+      assert.equal(d.body.suggestedLine.unitPrice, '450000.00');
+      assert.equal(d.body.currency, 'NGN');
+      assert.match(d.body.suggestedLine.description, /^Eko Hotel \(Breakfast included\)/);
+    } finally { hotelSearch.setProvider(null); }
+  });
+
+  it('turn supplier failures into a plain message', async () => {
+    hotelSearch.setProvider({ name: 'LiteAPI', async search() { throw new Error('LiteAPI 500'); } });
+    try {
+      const r = await search({ ...qs, destination: 'Abuja' });
+      assert.equal(r.status, 502);
+      assert.match(r.body.error, /not available right now/);
+    } finally { hotelSearch.setProvider(null); }
+  });
+});

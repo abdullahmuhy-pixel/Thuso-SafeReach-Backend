@@ -5,7 +5,7 @@
 //   #/stays/cars               car hire request
 //   #/stays/cars/requests      my car hire requests
 import { get, post, session } from '../core/api.js';
-import { h, icon, toast, empty, skeleton, errorBox, formData, confirmSheet, relTime, isoToday, addDaysIso, money } from '../core/ui.js';
+import { h, icon, toast, empty, skeleton, errorBox, formData, confirmSheet, relTime, isoToday, addDaysIso, money, sheet, dateLabel } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { store } from '../core/store.js';
 import { signInPrompt } from './profile.js';
@@ -123,6 +123,100 @@ async function hotelForm(view) {
   view.append(h('div.split', h('div.sticky', howItWorks('hotel')), h('div.card', h('h2', { style: 'margin-top:0' }, 'Find a hotel'), form)));
 }
 
+// ── Live hotel prices ───────────────────────────────────────────────────────
+function searchForm(q, opts) {
+  const last = store.get('lastHotelSearch', {});
+  const v = k => q[k] ?? last[k] ?? '';
+  const checkIn = v('checkIn') && v('checkIn') >= isoToday() ? v('checkIn') : addDaysIso(isoToday(), 14);
+  const checkOut = v('checkOut') && v('checkOut') > checkIn ? v('checkOut') : addDaysIso(checkIn, 3);
+  const form = h('form.form', { novalidate: true },
+    h('label.field', 'Where are you going?', h('input', { name: 'destination', required: true, maxlength: 120, value: v('destination'), placeholder: 'City, area or landmark, e.g. Lekki, Lagos' })),
+    h('div.cols',
+      h('label.field', 'Check-in', h('input', { name: 'checkIn', type: 'date', min: isoToday(), value: checkIn, required: true })),
+      h('label.field', 'Check-out', h('input', { name: 'checkOut', type: 'date', min: isoToday(), value: checkOut, required: true }))),
+    h('div.cols.three',
+      h('label.field', 'Rooms', h('input', { name: 'rooms', type: 'number', min: 1, max: 9, value: v('rooms') || 1 })),
+      h('label.field', 'Adults', h('input', { name: 'adults', type: 'number', min: 1, max: 30, value: v('adults') || 2 })),
+      h('label.field', 'Children', h('input', { name: 'children', type: 'number', min: 0, max: 20, value: v('children') || 0 }))),
+    h('div.cols',
+      h('label.field', 'Hotel standard', h('select', { name: 'minStars' },
+        [['', 'Any'], ['3', '3 stars or more'], ['4', '4 stars or more'], ['5', '5 stars']].map(([val, l]) => h('option', { value: val, selected: String(v('minStars')) === val }, l)))),
+      h('label.field', 'Show prices in', h('select', { name: 'currency' }, opts.currencies.map(c => h('option', { value: c, selected: c === (v('currency') || opts.currency) }, c))))),
+    h('button.btn.block', { type: 'submit' }, icon('search', 'sm'), 'Search hotels'));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const d = formData(form);
+    const query = Object.fromEntries(Object.entries(d).filter(([, val]) => val !== ''));
+    store.set('lastHotelSearch', query);
+    go('stays/hotels', query);
+  });
+  return form;
+}
+
+const starsLabel = n => (n ? `${n} star${n === 1 ? '' : 's'}` : null);
+function hotelCard(x, q, nights) {
+  return h('div.card.hotel',
+    x.photo ? h('img.hotel-photo', { src: x.photo, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', onerror: e => e.target.remove() }) : null,
+    h('div.hotel-body',
+      h('div.row.between', { style: 'align-items:flex-start;gap:8px' },
+        h('div', h('h3', { style: 'margin:0' }, x.name), h('p.small.muted', { style: 'margin:4px 0 0' }, [starsLabel(x.stars), x.rating ? `rated ${x.rating}/10` : null, x.address].filter(Boolean).join(' · '))),
+        x.refundable ? h('span.badge.ok', 'Free cancellation') : h('span.badge', 'Non-refundable')),
+      h('p.small', { style: 'margin:8px 0' }, [x.room, x.board].filter(Boolean).join(' · ')),
+      h('div.row.between', { style: 'align-items:flex-end' },
+        h('div', h('div.price', money(x.price.amount, x.price.currency)),
+          h('div.small.muted', `total for ${nights} night${nights === 1 ? '' : 's'}${x.perNight ? ` · ${money(x.perNight, x.price.currency)} a night` : ''}${x.taxesIncluded === false ? ' · plus taxes' : ''}`)),
+        h('button.btn', { onclick: () => bookSheet(x, q, nights) }, 'Book this'))));
+}
+
+function bookSheet(x, q, nights) {
+  sheet('Book ' + x.name, close => {
+    const err = h('div.notice.danger.hidden');
+    const form = h('form.form', { novalidate: true }, err,
+      h('dl.kv',
+        h('dt', 'Dates'), h('dd', `${dateLabel(q.checkIn)} to ${dateLabel(q.checkOut)} (${nights} night${nights === 1 ? '' : 's'})`),
+        h('dt', 'Guests'), h('dd', `${q.rooms} room${q.rooms === 1 ? '' : 's'}, ${q.adults} adult${q.adults === 1 ? '' : 's'}${q.children ? `, ${q.children} child${q.children === 1 ? '' : 'ren'}` : ''}`),
+        h('dt', 'Price shown'), h('dd', money(x.price.amount, x.price.currency))),
+      h('p.small.muted', 'An agent checks the room is still available at this price and sends you a quote to accept and pay in the app. Hotel prices can change until it is booked.'),
+      h('label.field', 'Anything we should know (optional)', h('textarea', { name: 'notes', rows: 2, maxlength: 1000, placeholder: 'e.g. late arrival, children\'s ages, a quiet room' })),
+      consentBox(),
+      h('button.btn.block', { type: 'submit' }, 'Send to an agent'));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const d = formData(form);
+      if (!d.consent) { err.textContent = 'Please tick the box to agree to how we handle your request.'; err.classList.remove('hidden'); return; }
+      try {
+        await post('/stays/requests', {
+          kind: 'hotel', consent: true, destination: q.destination, checkIn: q.checkIn, checkOut: q.checkOut,
+          rooms: q.rooms, adults: q.adults, children: q.children, minStars: q.minStars || null, notes: d.notes || null,
+          offer: { provider: 'liteapi', hotelId: x.id, name: x.name.slice(0, 160), amount: x.price.amount, currency: x.price.currency, room: x.room ? x.room.slice(0, 160) : null, board: x.board ? x.board.slice(0, 160) : null, refundable: !!x.refundable },
+        });
+        close(); toast('Sent. An agent will confirm the price and send you a quote.'); go('stays/hotels/requests');
+      } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+    });
+    return form;
+  });
+}
+
+async function hotelSearchPage(view, route, opts, ctx) {
+  const q = route.query || {};
+  const results = h('div');
+  const askLink = h('p.small', { style: 'margin:12px 0 0' }, 'Looking for something specific? ', h('a', { href: '#/stays/hotels?ask=1' }, 'Ask an agent instead'), '.');
+  view.append(h('div.split', h('div.sticky', h('div.card', h('h2', { style: 'margin-top:0' }, 'Find a hotel'), searchForm(q, opts), askLink)), results));
+  if (!q.destination) { results.append(howItWorks('hotel')); return; }
+  results.append(...skeleton(3));
+  try {
+    const r = await get('/stays/hotels/search?' + new URLSearchParams(q), { auth: false });
+    const nights = Math.round((Date.parse(r.query.checkOut) - Date.parse(r.query.checkIn)) / 86400000);
+    results.replaceChildren(
+      r.sandbox ? h('div.notice', h('b', 'Test prices. '), 'The hotel price service is in test mode, so these prices are examples.') : null,
+      h('p.small.muted', `${r.hotels.length} hotel${r.hotels.length === 1 ? '' : 's'} in ${r.place ? r.place.name : r.query.destination}, cheapest first.`),
+      r.hotels.length ? h('div.grid', r.hotels.map(x => hotelCard(x, r.query, nights)))
+        : h('div.card', empty('bed', 'No hotels with rooms for these dates. Try other dates, or ask an agent.', h('a.btn', { href: '#/stays/hotels?ask=1' }, 'Ask an agent'))));
+  } catch (e) {
+    results.replaceChildren(errorBox(e), h('a.btn.secondary', { href: '#/stays/hotels?ask=1', style: 'margin-top:12px' }, 'Ask an agent instead'));
+  }
+}
+
 async function carForm(view) {
   const opts = await options();
   const last = store.get('lastCarRequest', {});
@@ -167,6 +261,7 @@ function requestCard(r, ctx) {
   return h('div.card',
     h('div.row.between', h('h3', { style: 'margin:0' }, r.kindLabel), h('span.badge' + (BADGE[r.status] || ''), r.statusLabel)),
     r.clientName ? h('p.small', { style: 'margin:6px 0 0' }, 'For ', h('b', r.clientName)) : null,
+    r.offer ? h('p', { style: 'margin:8px 0 0' }, h('b', r.offer.name), h('span.small.muted', ` · ${money(r.offer.amountCents / 100, r.offer.currency)} shown`)) : null,
     h('p', { style: 'margin:8px 0' }, r.summary),
     r.reference ? h('div.notice.ok', h('b', 'Confirmation number: '), r.reference) : null,
     q && q.status === 'sent' ? h('div.notice.info', h('b', `Quote ${q.number}: ${money(q.totalCents / 100, q.currency)}`),
@@ -201,11 +296,18 @@ export async function render(view, route, ctx) {
     h('div.page-head', h('div', h('h1', kind === 'hotel' ? 'Hotels' : 'Car hire'),
       h('p.muted', kind === 'hotel' ? 'Tell us what you need and we find you a good stay.' : 'Tell us what you need and we find you a car.'))),
     travelSwitch(which, ctx), tabs(which, page));
+  if (!session.signedIn && kind === 'hotel' && page === 'new' && !route.query.ask) {
+    const opts = await options().catch(() => ({}));
+    if (opts.liveHotelPrices) return hotelSearchPage(view, route, opts, ctx);
+  }
   if (!session.signedIn) {
     if (page === 'new') view.append(howItWorks(kind));
     view.append(signInPrompt(kind === 'hotel' ? 'Sign in to ask for hotel options.' : 'Sign in to ask for car hire options.'));
     return;
   }
   if (page === 'requests') return requestsPage(view, kind, ctx);
-  return kind === 'hotel' ? hotelForm(view) : carForm(view);
+  if (kind === 'car') return carForm(view);
+  const opts = await options();
+  if (opts.liveHotelPrices && !route.query.ask) return hotelSearchPage(view, route, opts, ctx);
+  return hotelForm(view);
 }

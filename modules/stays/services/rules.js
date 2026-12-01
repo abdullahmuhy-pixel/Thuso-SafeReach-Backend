@@ -157,6 +157,38 @@ function carSummary(x) {
   return `Car hire ${route}, ${dayLabel(x.pickupDate)} ${x.pickupTime} to ${dayLabel(x.returnDate)} ${x.returnTime}, ${plural(x.days, 'day')}${car ? `, ${car}` : ''}`;
 }
 
+// A hotel the traveller picked from live prices: kept so the agent books the
+// same one. The price is what the traveller saw; the quote confirms it.
+function validateOffer(o) {
+  if (o === undefined || o === null) return { value: null };
+  if (typeof o !== 'object' || Array.isArray(o)) return { error: 'offer is not valid' };
+  const s = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.trim().length <= max;
+  if (o.provider !== 'liteapi') return { error: 'offer.provider is not supported' };
+  if (!(typeof o.hotelId === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(o.hotelId))) return { error: 'offer.hotelId is not valid' };
+  if (!s(o.name, 160)) return { error: 'offer.name is required' };
+  const amountCents = toCents(o.amount);
+  if (amountCents === null || amountCents <= 0 || amountCents > 10_000_000_000) return { error: 'offer.amount is not valid' };
+  if (!CURRENCIES.includes(o.currency)) return { error: 'offer.currency is not supported' };
+  for (const k of ['room', 'board']) if (o[k] !== undefined && o[k] !== null && !s(o[k], 160)) return { error: `offer.${k} is too long` };
+  return { value: { provider: 'liteapi', hotelId: o.hotelId, name: o.name.trim(), amountCents, currency: o.currency,
+    room: o.room ? o.room.trim() : null, board: o.board ? o.board.trim() : null, refundable: o.refundable === true } };
+}
+
+// Live price search: the same rules as a hotel request, read from a query string.
+function validateSearch(q, today, { currency: defaultCurrency = 'ZAR', nationality: defaultNationality = 'ZA' } = {}) {
+  const b = q && typeof q === 'object' ? q : {};
+  const n = (v, d) => (v === undefined || v === '' ? d : Number(v));
+  const v = validateHotel({ destination: b.destination, checkIn: b.checkIn, checkOut: b.checkOut,
+    rooms: n(b.rooms, 1), adults: n(b.adults, 1), children: n(b.children, 0), minStars: b.minStars ? Number(b.minStars) : null }, today);
+  if (!v.ok) return v;
+  const currency = (b.currency || defaultCurrency).toUpperCase();
+  if (!CURRENCIES.includes(currency)) return fail(`currency must be one of ${CURRENCIES.join(', ')}`);
+  const nationality = (b.nationality || defaultNationality).toUpperCase();
+  if (!/^[A-Z]{2}$/.test(nationality)) return fail('nationality must be a two-letter country code');
+  const x = v.hotel;
+  return { ok: true, query: { destination: x.destination, checkIn: x.checkIn, checkOut: x.checkOut, rooms: x.rooms, adults: x.adults, children: x.children, minStars: x.minStars, currency, nationality } };
+}
+
 // The whole request body -> what gets stored.
 function validateRequest(body, today) {
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
@@ -167,11 +199,13 @@ function validateRequest(body, today) {
   if (b.kind === 'hotel') {
     const v = validateHotel(b, today);
     if (!v.ok) return v;
-    return { ok: true, request: { kind: 'hotel', hotel: v.hotel, car: null, budget: v.budget, summary: hotelSummary(v.hotel), notes: notes.value } };
+    const offer = validateOffer(b.offer);
+    if (offer.error) return fail(offer.error);
+    return { ok: true, request: { kind: 'hotel', hotel: v.hotel, car: null, offer: offer.value, budget: v.budget, summary: hotelSummary(v.hotel), notes: notes.value } };
   }
   const v = validateCar(b, today);
   if (!v.ok) return v;
-  return { ok: true, request: { kind: 'car', hotel: null, car: v.car, budget: v.budget, summary: carSummary(v.car), notes: notes.value } };
+  return { ok: true, request: { kind: 'car', hotel: null, car: v.car, offer: null, budget: v.budget, summary: carSummary(v.car), notes: notes.value } };
 }
 
 // Staff updates: status, a note, and the booking reference.
@@ -199,6 +233,11 @@ function validateUpdate(current, body) {
 
 // The first quote line staff start from.
 function suggestedLine(r) {
+  if (r.kind === 'hotel' && r.offer) {
+    const room = [r.offer.room, r.offer.board].filter(Boolean).join(', ');
+    return { kind: 'accommodation', description: `${r.offer.name}${room ? ` (${room})` : ''}: ${r.summary}`.slice(0, 200), quantity: 1,
+      unitPrice: (r.offer.amountCents / 100).toFixed(2), currency: r.offer.currency };
+  }
   if (r.kind === 'hotel') return { kind: 'accommodation', description: r.summary, quantity: 1 };
   return { kind: 'car_rental', description: r.summary, quantity: 1 };
 }
@@ -207,7 +246,7 @@ function travellerView(r) {
   const o = r && typeof r.toObject === 'function' ? r.toObject() : { ...r };
   return {
     _id: o._id, kind: o.kind, kindLabel: KIND_LABEL[o.kind], clientId: o.clientId ? String(o.clientId._id || o.clientId) : null,
-    hotel: o.hotel || null, car: o.car || null, budget: o.budget || null, summary: o.summary, notes: o.notes || null,
+    hotel: o.hotel || null, car: o.car || null, offer: o.offer || null, budget: o.budget || null, summary: o.summary, notes: o.notes || null,
     status: o.status, statusLabel: STATUS_LABEL[o.status], reference: o.reference || null,
     canCancel: TRAVELLER_CANCELLABLE.includes(o.status),
     history: (o.history || []).map(h => ({ at: h.at, status: h.status, label: STATUS_LABEL[h.status], note: h.note, by: h.by })),
@@ -218,5 +257,5 @@ function travellerView(r) {
 module.exports = {
   KINDS, KIND_LABEL, OPEN, STATUS_LABEL, TRANSITIONS, TRAVELLER_CANCELLABLE, QUOTABLE,
   HOTEL_WANTS, CAR_TYPES, TRANSMISSIONS, CAR_EXTRAS, MAX_OPEN_PER_MEMBER, MAX_OPEN_PER_AGENCY, MAX_NIGHTS, MAX_RENTAL_DAYS,
-  rentalDays, daysBetween, dayLabel, hotelSummary, carSummary, validateRequest, validateUpdate, suggestedLine, travellerView,
+  rentalDays, daysBetween, dayLabel, hotelSummary, carSummary, validateRequest, validateSearch, validateOffer, validateUpdate, suggestedLine, travellerView,
 };

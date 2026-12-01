@@ -27,6 +27,10 @@ function checkConfig(env = process.env) {
     'Without one, flight search says prices are not connected yet.');
   add('affiliate', 'Travelpayouts partner marker (TRAVELPAYOUTS_MARKER)', !env.TRAVELPAYOUTS_TOKEN || !!env.TRAVELPAYOUTS_MARKER, false,
     'Earns commission when travellers book through flight links.');
+  add('hotels', 'Live hotel prices (LITEAPI_KEY)', !!env.LITEAPI_KEY, false,
+    'Without it, travellers send hotel requests and an agent finds the prices.');
+  add('hotels_live', 'Hotel prices are real, not test prices (LITEAPI_KEY starts with prod_)', !env.LITEAPI_KEY || !/^sand/.test(env.LITEAPI_KEY), false,
+    'A sandbox key shows test prices. Switch to the production key before launch.');
   add('payments', 'Card payments (PAYSTACK_SECRET_KEY)', !!env.PAYSTACK_SECRET_KEY, false,
     'Without it, travellers pay by bank transfer (AGENCY_BANK_DETAILS).');
   add('bank', 'Bank details for transfers (AGENCY_BANK_DETAILS)', !!env.AGENCY_BANK_DETAILS || !!env.PAYSTACK_SECRET_KEY, false,

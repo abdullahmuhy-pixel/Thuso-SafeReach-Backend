@@ -45,6 +45,15 @@ const cal = await call('GET', `/flights/calendar?origin=JNB&destination=CPT&mont
 ok(cal.status === 200 || cal.status === 503, 'cheapest-days calendar answers',
   cal.status === 200 ? `${cal.body.days.length} days JNB-CPT from ${cal.body.source}; cheapest ${cal.body.cheapest ? JSON.stringify(cal.body.cheapest) : 'none'}` : `${cal.status} ${(cal.body && cal.body.error) || ''}`);
 
+// Live hotel prices (LiteAPI), or a clear "not connected".
+const hs = await call('GET', `/stays/hotels/search?destination=Lagos&checkIn=${inDays(30)}&checkOut=${inDays(33)}&adults=2&currency=NGN`);
+if (hs.status === 200) {
+  const c = hs.body.hotels[0];
+  ok(Array.isArray(hs.body.hotels), 'live hotel prices', `${hs.body.hotels.length} hotels in ${hs.body.place && hs.body.place.name} from ${hs.body.source}${hs.body.sandbox ? ' (test key)' : ''}; cheapest ${c ? `${c.name} ${c.price.amount} ${c.price.currency}, ${c.stars || '?'} stars, photo ${c.photo ? 'yes' : 'no'}` : 'none'}`);
+} else {
+  ok(hs.status === 503, 'hotel search answers (prices not connected)', `${hs.status} ${hs.body && hs.body.error}`);
+}
+
 // Individual traveller
 const me = await call('POST', '/auth/register', { body: { fullName: 'Live Check', phoneNumber: phone(), password: PASSWORD } });
 ok(me.status === 201, 'sign up (individual)', `${me.status} ${me.body && me.body.error ? me.body.error : ''}`);
