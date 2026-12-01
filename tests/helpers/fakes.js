@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let seq = 1;
 const oid = () => (seq++).toString(16).padStart(24, '0'); // always a valid 24-char hex ObjectId
 
-const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], stayRequests: [], documents: [], documentBlobs: {}, documentFolders: [], agencyClients: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, failNext: new Set() };
+const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], stayRequests: [], documents: [], documentBlobs: {}, documentFolders: [], agencyClients: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, pushSubs: [], failNext: new Set() };
 
 // Lets a test make one repository method throw once, to prove the API
 // survives an unexpected failure instead of crashing.
@@ -134,6 +134,21 @@ const CheckInRepository = {
 };
 
 const NotificationDispatcher = { dispatchAlert: async alert => { state.dispatched.push(alert); } };
+
+const PushSubscriptionRepository = {
+  async upsert(d) {
+    const i = state.pushSubs.findIndex(s => s.endpoint === d.endpoint);
+    const s = { _id: i >= 0 ? state.pushSubs[i]._id : oid(), failures: 0, lastSentAt: null, ...d, userId: String(d.userId) };
+    if (i >= 0) state.pushSubs[i] = s; else state.pushSubs.push(s);
+    return s;
+  },
+  async findByUsers(ids, app = null) { const set = new Set(ids.map(String)); return state.pushSubs.filter(s => set.has(s.userId) && (!app || s.app === app)).map(s => ({ ...s })); },
+  async findByUser(id) { return state.pushSubs.filter(s => s.userId === String(id)).map(s => ({ ...s })); },
+  async removeEndpoint(endpoint, userId = null) { state.pushSubs = state.pushSubs.filter(s => !(s.endpoint === endpoint && (!userId || s.userId === String(userId)))); },
+  async markSent(id) { const s = state.pushSubs.find(x => x._id === String(id)); if (s) { s.lastSentAt = new Date(); s.failures = 0; } },
+  async markFailed(id) { const s = state.pushSubs.find(x => x._id === String(id)); if (s) s.failures += 1; },
+  async deleteByUser(id) { state.pushSubs = state.pushSubs.filter(s => s.userId !== String(id)); },
+};
 
 const findWatch = id => state.priceWatches.find(w => w._id === String(id)) || null;
 const PriceWatchRepository = {
@@ -389,6 +404,7 @@ function reset() {
   state.documentFolders = [];
   state.agencyClients = [];
   for (const k of ['customers', 'trips', 'quotes', 'bookings']) state[k] = [];
+  state.pushSubs = [];
   state.counters = {};
   state.failNext.clear();
 }
@@ -419,10 +435,11 @@ function installAll() {
   replaceModule(projectFile('modules/appointments/repositories/AgencyClientRepository'), AgencyClientRepository);
   replaceModule(projectFile('modules/agency/repositories/AgencyRepository'), AgencyRepository);
   replaceModule(projectFile('modules/stays/repositories/StayRequestRepository'), StayRequestRepository);
+  replaceModule(projectFile('core/push/PushSubscriptionRepository'), PushSubscriptionRepository);
   replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
   // 127.0.0.1; they are a library concern, not something we are testing here.
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());
 }
 
-module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyClientRepository, AgencyRepository, StayRequestRepository, ROOT };
+module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyClientRepository, AgencyRepository, StayRequestRepository, PushSubscriptionRepository, ROOT };

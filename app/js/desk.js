@@ -3,6 +3,7 @@
 // polling fallback, and SOS sound and browser notifications.
 import { get, post, session, useSessionNamespace, apiBase, onSessionChange } from './core/api.js';
 import { store } from './core/store.js';
+import { refreshPush } from './core/push.js';
 import { h, errorBox, formData } from './core/ui.js';
 import { parseHash } from './core/router.js';
 import * as views from './desk/views.js';
@@ -228,6 +229,10 @@ async function boot() {
   });
   await render();
   if (session.signedIn) connectStream();
+  // Notifications reach staff phones even when the desk is closed.
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').then(() => refreshPush('desk')).catch(() => {});
+  }
 }
 boot();
 

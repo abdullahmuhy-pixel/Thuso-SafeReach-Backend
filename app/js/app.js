@@ -1,5 +1,6 @@
 // App controller: routing, navigation (tab bar / rail / hamburger menu),
 // theme, brand, offline handling and the alerts badge.
+import { refreshPush } from './core/push.js';
 import { get, session, onSessionChange, flushQueue } from './core/api.js';
 import { store } from './core/store.js';
 import { errorBox, toast } from './core/ui.js';
@@ -147,7 +148,7 @@ async function boot() {
   try { initNative(); } catch (e) { console.error('native setup failed', e); }
   // The store apps ship their files inside the app, so they need no service worker.
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !isNative()) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js').then(() => refreshPush('app')).catch(() => {});
   }
 }
 boot();

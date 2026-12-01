@@ -2,6 +2,7 @@
 // rows on phones (see .rows in app.css).
 import { get, post, patch, session } from '../core/api.js';
 import { store } from '../core/store.js';
+import { pushControl, disablePush } from '../core/push.js';
 import { h, icon, sheet, toast, empty, errorBox, formData, relTime, confirmSheet } from '../core/ui.js';
 
 const SOURCE = { manual: 'SOS button', shake: 'Shake to SOS', checkin_timeout: 'Missed check-in' };
@@ -233,9 +234,10 @@ async function account(view, route, ctx) {
             h('button.btn', { onclick: () => setup2fa(ctx) }, 'Set up two-factor'))),
       h('div.card', h('h2', 'Preferences'), h('ul.list',
         h('li.row.between', h('span', 'Sound for SOS and missed check-ins'), sound),
-        h('li.row.between', h('span', 'Desktop alerts'), 'Notification' in window ? h('span.badge' + (Notification.permission === 'granted' ? '.ok' : ''), Notification.permission === 'granted' ? 'On' : 'Off') : h('span.small.muted', 'Not supported')))),
+        (() => { const p = pushControl('desk'); return h('li.row.between', { style: 'gap:12px;align-items:flex-start' },
+          h('div', h('span', 'Phone and desktop notifications'), h('div.small.muted', 'SOS alerts and missed check-ins, even when the desk is closed.'), p.note), p.control); })())),
       h('div.card', h('h2', 'Password'), h('button.btn.secondary', { onclick: changePassword }, 'Change password')),
-      h('div.card', h('h2', 'Sign out'), h('button.btn.secondary', { onclick: async () => { if (await confirmSheet('Sign out', 'Sign out of the desk on this device?', 'Sign out')) session.clear(); } }, icon('logout', 'sm'), 'Sign out'))));
+      h('div.card', h('h2', 'Sign out'), h('button.btn.secondary', { onclick: async () => { if (await confirmSheet('Sign out', 'Sign out of the desk on this device?', 'Sign out')) { await disablePush().catch(() => {}); session.clear(); } } }, icon('logout', 'sm'), 'Sign out'))));
 }
 
 function changePassword() {

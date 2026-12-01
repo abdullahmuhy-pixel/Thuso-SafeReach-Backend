@@ -1,6 +1,7 @@
 // Profile: sign in / create account, password, settings.
 import { post, patch, request, session, apiBase, setApiBase, queuedCount } from '../core/api.js';
 import { store } from '../core/store.js';
+import { pushControl, disablePush } from '../core/push.js';
 import { h, icon, sheet, toast, formData, confirmSheet } from '../core/ui.js';
 
 export const title = 'Profile';
@@ -144,7 +145,7 @@ export async function render(view, route, ctx) {
         h('button.btn.sm.ghost', { onclick: () => changeAccountType(user) }, 'Change')) : null,
       h('div.row', { style: 'margin-top:14px' },
         h('button.btn.secondary', { onclick: changePassword }, 'Change password'),
-        h('button.btn.secondary', { onclick: async () => { if (await confirmSheet('Sign out', 'Sign out on this device?', 'Sign out')) { session.clear(); toast('Signed out'); } } },
+        h('button.btn.secondary', { onclick: async () => { if (await confirmSheet('Sign out', 'Sign out on this device?', 'Sign out')) { await disablePush().catch(() => {}); session.clear(); toast('Signed out'); } } },
           icon('logout', 'sm'), 'Sign out')),
       user.role === 'member' ? h('p.small', { style: 'margin:14px 0 0' }, h('a', { href: '#', onclick: e => { e.preventDefault(); deleteAccount(); } }, 'Delete account')) : null)
     : signInPrompt('Sign in to save price watches, get appointment alerts and use check-ins and SOS alerts.');
@@ -167,15 +168,18 @@ export async function render(view, route, ctx) {
 
   view.append(account,
     h('div.card', h('h2', 'Settings'), h('ul.list',
+      session.signedIn ? (() => { const p = pushControl('app'); return h('li.row.between', { style: 'gap:12px;align-items:flex-start' },
+        h('div', h('b', 'Notifications on this device'), h('div.small.muted', 'Appointment slots, flight price drops, quotes and updates on your requests.'), p.note), p.control); })() : null,
       settingRow('Theme', null, themeSelect),
       settingRow('Shake to SOS', 'Shake your phone firmly to open the SOS screen. A 5-second countdown lets you cancel before your coordinators are alerted.', shake),
       settingRow('Queued actions', 'SOS alerts, check-in updates and reports waiting for a connection.', h('b', String(queuedCount()))),
       settingRow('Server address', 'Only change this if your agency gives you a different address.',
         h('div.row', apiInput, h('button.btn.sm.secondary', { onclick: () => { setApiBase(apiInput.value.trim()); toast('Saved. Reloading'); setTimeout(() => location.reload(), 600); } }, 'Save'))),
-      settingRow('Data on this device', 'Trips, safety profile, saved places and settings.',
+      settingRow('Data on this device', 'Trips, safety profile with medication photos, saved places and settings.',
         h('button.btn.sm.secondary', { onclick: async () => {
           if (!await confirmSheet('Clear data on this device', 'This removes trips, your safety profile and settings from this device. Your account and server data stay.', 'Clear', { danger: true })) return;
           Object.keys(localStorage).filter(k => k.startsWith('tt_') && k !== 'tt_token' && k !== 'tt_user').forEach(k => localStorage.removeItem(k));
+          try { indexedDB.deleteDatabase('boardright-device'); } catch { /* medication photos */ }
           toast('Cleared'); setTimeout(() => location.reload(), 600);
         } }, 'Clear'))),
     ),

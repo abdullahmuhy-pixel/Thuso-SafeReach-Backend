@@ -5,6 +5,7 @@
 // Staff desk: GET /desk/requests, GET/PATCH /desk/requests/:id,
 //             POST /desk/requests/:id/quote   (creates and sends an agency quote)
 const express = require('express');
+const { notifyLater, quoteMessage, statusMessage } = require('../../../core/push/notify');
 const { authenticate, requireRole } = require('../../../core/middleware/auth');
 const { validateParams } = require('../../../core/middleware/validators');
 const { publish } = require('../../../core/events');
@@ -180,6 +181,7 @@ router.patch('/desk/requests/:id', ...staff, idParam, async (req, res) => {
   const entry = status || note ? { at: new Date(), status: status || r.status, note: note || null, by: 'agent' } : null;
   const u = await StayRequestRepository.update(r._id, fields, entry);
   publish('stay_request', { id: r._id, branchId: r.ngoBranch });
+  if (status && status !== r.status) notifyLater([idOf(r.userId)], statusMessage(r.kind === 'car' ? 'Car hire' : 'Hotel', rules.STATUS_LABEL[status], '/app/#/stays/requests', `stay-${r._id}`));
   res.json({ request: deskView(u, await clientOf(u)) });
 });
 
@@ -225,7 +227,10 @@ router.post('/desk/requests/:id/quote', ...staff, idParam, async (req, res) => {
     ...v.value, number: await AgencyRepository.nextNumber('Q'), customerId: customer._id, tripId: null,
     ngoBranch: r.ngoBranch || null, createdBy: req.user._id,
   });
-  if (send) quote = await AgencyRepository.updateQuote(quote._id, { status: 'sent', sentAt: new Date(), validUntil: v.value.validUntil || in7 });
+  if (send) {
+    quote = await AgencyRepository.updateQuote(quote._id, { status: 'sent', sentAt: new Date(), validUntil: v.value.validUntil || in7 });
+    notifyLater([customer.userId || idOf(r.userId)], quoteMessage(quote));
+  }
 
   const fields = { quoteId: quote._id };
   if (send) fields.status = 'quoted';

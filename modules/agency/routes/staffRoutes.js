@@ -2,6 +2,7 @@
 // Customers, trips, quotes, bookings, payments and reports. Branch-scoped:
 // agents see their branch and unassigned records, admins see everything.
 const express = require('express');
+const { notifyLater, quoteMessage } = require('../../../core/push/notify');
 const { authenticate, requireRole } = require('../../../core/middleware/auth');
 const { validateParams } = require('../../../core/middleware/validators');
 const { brand } = require('../../../core/config/brand');
@@ -167,6 +168,7 @@ router.post('/quotes/:id/send', idParam, async (req, res) => {
   const in7 = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
   const validUntil = q.validUntil && q.validUntil >= todayIso() ? q.validUntil : in7;
   const updated = await AgencyRepository.updateQuote(q._id, { status: 'sent', sentAt: new Date(), validUntil });
+  if (customer.userId) notifyLater([customer.userId], quoteMessage(updated || q));
   res.json({ quote: updated, visibleInApp: !!customer.userId });
 });
 

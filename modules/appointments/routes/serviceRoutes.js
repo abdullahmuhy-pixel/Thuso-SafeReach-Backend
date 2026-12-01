@@ -8,6 +8,7 @@ const express = require('express');
 const { authenticate, requireRole } = require('../../../core/middleware/auth');
 const { validateParams } = require('../../../core/middleware/validators');
 const { publish } = require('../../../core/events');
+const { notifyLater, statusMessage } = require('../../../core/push/notify');
 const { scopeFor, canAccess } = require('../../safety/services/BranchScope');
 const ServiceRequestRepository = require('../repositories/ServiceRequestRepository');
 const { COUNTRIES, CATEGORIES, publicServices, byId } = require('../services/serviceCatalog');
@@ -136,6 +137,7 @@ router.patch('/desk/requests/:id', ...staff, validateParams({ id: 'mongoId' }), 
   const entry = status || note ? { at: new Date(), status: status || r.status, note: note || null, by: 'agent' } : null;
   const u = await ServiceRequestRepository.update(r._id, fields, entry);
   publish('service_request', { id: r._id, branchId: r.ngoBranch });
+  if (status && status !== r.status) notifyLater([r.userId && r.userId._id ? r.userId._id : r.userId], statusMessage('Appointment request', STATUS_LABEL[status], '/app/#/appointments/requests', `service-${r._id}`));
   res.json({ request: deskView(u, await clientOf(u)) });
 });
 

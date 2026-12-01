@@ -3,6 +3,7 @@
 // for each, records it, and alerts the traveller when priceRules says so.
 // Each watch is re-checked every FLIGHT_WATCH_INTERVAL_HOURS (default 6):
 // cached fare data barely moves faster than that, and it keeps API use low.
+const { notifyLater } = require('../../../core/push/notify');
 const PriceWatchRepository = require('../repositories/PriceWatchRepository');
 const PriceAlertRepository = require('../repositories/PriceAlertRepository');
 const { getSearch, samplesBlocked } = require('./context');
@@ -74,6 +75,7 @@ async function checkWatch(w, { search = getSearch(), now = new Date() } = {}) {
       offer: snapshot(cheapest),
     });
     await PriceWatchRepository.update(w._id, { lastAlertAt: now, lastAlertPrice: price });
+    notifyLater([w.userId], { title: `Flight price alert: ${w.origin} to ${w.destination}`, body: alert.message, url: '/app/#/flights/watches', tag: `price-${w._id}` });
   }
   return { watchId: w._id, price, alert };
 }
