@@ -77,7 +77,7 @@ function deskView(r) {
     customer: o.userId && o.userId._id ? { _id: o.userId._id, fullName: o.userId.fullName, phoneNumber: o.userId.phoneNumber } : null,
     agent: o.agentId && o.agentId._id ? { _id: o.agentId._id, fullName: o.agentId.fullName } : null,
     ngoBranch: o.ngoBranch || null,
-    service: s ? { name: s.name, authority: s.authority, officialUrl: s.officialUrl, officialFee: s.officialFee, documents: s.documents, free: !!s.free } : null,
+    service: s ? { name: s.name, authority: s.authority, officialUrl: s.officialUrl, officialFee: s.officialFee, documents: s.documents, free: !!s.free, bookWith: s.bookWith || 'agent' } : null,
   };
 }
 

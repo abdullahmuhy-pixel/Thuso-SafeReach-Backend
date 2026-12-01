@@ -36,8 +36,22 @@ describe('service catalogue', () => {
     assert.equal(COUNTRIES.NG.status, 'live');
   });
 
+  it('covers South Africa\'s main services', () => {
+    const za = SERVICES.filter(s => s.country === 'ZA').map(s => s.id);
+    for (const id of ['za_smart_id_passport', 'za_dirco_legalisation', 'za_police_clearance', 'za_driving_licence', 'za_visa_permit', 'za_uk_visa', 'za_us_visa']) assert.ok(za.includes(id), id);
+    assert.equal(COUNTRIES.ZA.status, 'live');
+    assert.deepEqual(byId('za_us_visa').locations, ['Johannesburg', 'Cape Town']); // Durban ended 1 Aug 2026
+  });
+
+  it('marks systems that must be booked on the traveller\'s own profile', () => {
+    for (const s of SERVICES) assert.ok(s.bookWith === undefined || s.bookWith === 'you', s.id);
+    assert.equal(byId('za_smart_id_passport').bookWith, 'you');
+    assert.equal(byId('za_driving_licence').bookWith, 'you');
+  });
+
   it('marks free services and never promises faster processing', () => {
     assert.equal(byId('ng_nin').free, true);
+    assert.equal(byId('za_dirco_legalisation').free, true);
     for (const s of SERVICES) {
       const all = [s.summary, ...s.weDo, ...s.notes].join(' ').toLowerCase();
       assert.ok(!/guarantee|fast[- ]?track|skip the queue/.test(all), s.id);

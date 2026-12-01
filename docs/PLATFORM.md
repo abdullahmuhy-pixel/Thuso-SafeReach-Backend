@@ -154,9 +154,17 @@ enrolment) are marked so agents do not charge for them; restricted services
 (US visas for Nigerians in 2026) need an explicit acknowledgement first.
 Five open requests per traveller.
 
-Countries: Spain (alerts and booking help), Nigeria (passport in Nigeria and
+Countries: Spain (alerts and booking help); Nigeria (passport in Nigeria and
 abroad, police certificate, driver's licence, NIN, UK visa biometrics, US
-visa interview). South Africa and the UK are next.
+visa interview); South Africa (Smart ID and passport at Home Affairs, DIRCO
+apostille and legalisation, SAPS police clearance, NaTIS driving licence
+bookings, Home Affairs visas and permits through VFS, UK visa biometrics, US
+visa interview). The UK is next.
+
+Some systems only take bookings on the applicant's own profile (Home
+Affairs' MyHomeAffairsOnline and NaTIS). These services carry
+`bookWith: 'you'`: the agent books together with the traveller, for example
+on a call, and never creates a profile in their name.
 
 **Rules that protect travellers and the portal:**
 - An explicit consent flag is required to create a watch. The identity is
@@ -211,8 +219,8 @@ Replace the three pages with one app and one staff desk.
 | 4b | Agency desk (replaces `coordinator.html`), live updates by server-sent events | Done |
 | 5 | Agency module: customers, trips, quotes, bookings, payments, reports | Done |
 | 5b | Appointments booking help, and Nigeria | Done |
-| 5c | Appointments: South Africa | Next |
-| 5d | Appointments: United Kingdom | Planned |
+| 5c | Appointments: South Africa | Done |
+| 5d | Appointments: United Kingdom | Next |
 | 6 | Launch: own repository and name, domain, production hosting, privacy policy | |
 
 ## 7. Business and legal notes

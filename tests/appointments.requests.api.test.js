@@ -21,6 +21,8 @@ describe('service catalogue', () => {
     assert.ok(ng.body.services.length >= 7);
     assert.ok(ng.body.services.every(s => s.country === 'NG'));
     assert.equal((await app.api('GET', '/api/appointments/services?country=XX')).status, 400);
+    const za = await app.api('GET', '/api/appointments/services?country=ZA');
+    assert.ok(za.body.services.length >= 7 && za.body.services.every(x => x.country === 'ZA'));
     assert.equal((await app.api('GET', '/api/appointments/services/ng_nin')).body.service.free, true);
     assert.equal((await app.api('GET', '/api/appointments/services/nope')).status, 404);
   });
@@ -60,6 +62,14 @@ describe('traveller requests', () => {
     const m = await addUser();
     for (let i = 0; i < 5; i++) assert.equal((await ask(m.token)).status, 201);
     assert.equal((await ask(m.token)).status, 409);
+  });
+
+  it('work for South African services', async () => {
+    const m = await addUser();
+    const r = await ask(m.token, { serviceId: 'za_dirco_legalisation', location: 'Pretoria' });
+    assert.equal(r.status, 201, JSON.stringify(r.body));
+    assert.equal(r.body.request.country, 'ZA');
+    assert.equal((await ask(m.token, { serviceId: 'za_uk_visa', location: 'Lagos' })).status, 400);
   });
 
   it('need the restriction acknowledgement for US visas', async () => {

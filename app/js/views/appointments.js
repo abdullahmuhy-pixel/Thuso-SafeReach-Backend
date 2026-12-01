@@ -7,6 +7,7 @@
 import { get, post, patch, del, session } from '../core/api.js';
 import { h, icon, toast, empty, skeleton, errorBox, formData, confirmSheet, relTime, isoToday } from '../core/ui.js';
 import { go } from '../core/router.js';
+import { store } from '../core/store.js';
 import { signInPrompt } from './profile.js';
 
 export const title = 'Appointments';
@@ -22,6 +23,7 @@ function tabs(active) {
 let servicesPromise = null;
 const services = () => (servicesPromise ||= get('/appointments/services', { auth: false }).catch(e => { servicesPromise = null; throw e; }));
 const DEMAND = { high: ['warn', 'Slots hard to get'], medium: ['', 'Can be busy'], low: ['ok', 'Usually available'] };
+const PLACE_HINT = { NG: 'e.g. Ikoyi, Lagos', ZA: 'e.g. Pretoria or Sandton', ES: 'e.g. Madrid', GB: 'e.g. London' };
 const badge = ([c, l]) => h('span.badge' + (c ? '.' + c : ''), l);
 const REQ_STATUS = { new: '', in_progress: 'brand', booked: 'ok', completed: 'ok', cancelled: '', closed: 'warn' };
 const longDate = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -33,7 +35,10 @@ async function servicesPage(view, route) {
   try {
     const cat = await services();
     const live = cat.countries.filter(c => c.status === 'live');
-    const code = live.some(c => c.code === route.query.country) ? route.query.country : (live.find(c => c.code === 'NG') || live[0]).code;
+    const known = c => live.some(x => x.code === c);
+    // The country chosen last time, else South Africa (the agency's home market).
+    const code = known(route.query.country) ? route.query.country : known(store.get('appt_country')) ? store.get('appt_country') : (live.find(c => c.code === 'ZA') || live[0]).code;
+    store.set('appt_country', code);
     const list = cat.services.filter(s => s.country === code);
     const groups = Object.entries(cat.categories).map(([k, label]) => [label, list.filter(s => s.category === k)]).filter(([, l]) => l.length);
     box.replaceChildren(
@@ -48,7 +53,7 @@ async function servicesPage(view, route) {
           h('div.row', { style: 'gap:6px;flex-wrap:wrap' }, badge(DEMAND[s.demand]),
             s.modes.includes('alerts') ? badge(['brand', 'Slot alerts']) : null,
             s.modes.includes('assisted') ? badge(['', 'Booking help']) : null,
-            s.free ? badge(['ok', 'Free']) : null,
+            s.free ? badge(['ok', 'Free official service']) : null,
             s.restricted ? badge(['danger', 'Restrictions apply']) : null)))))));
   } catch (e) { box.replaceChildren(errorBox(e)); }
 }
@@ -96,16 +101,19 @@ function requestForm(s) {
   const form = h('form.form', { novalidate: true }, err,
     s.locations.length
       ? h('label.field', 'Preferred location', h('select', { name: 'location' }, h('option', { value: '' }, 'No preference'), s.locations.map(l => h('option', { value: l }, l))))
-      : h('label.field', 'Preferred office or city (optional)', h('input', { name: 'location', maxlength: 80, placeholder: 'e.g. Ikoyi, Lagos' })),
+      : h('label.field', 'Preferred office or city (optional)', h('input', { name: 'location', maxlength: 80, placeholder: PLACE_HINT[s.country] || '' })),
     h('div.cols',
       h('label.field', 'Earliest date (optional)', h('input', { name: 'preferredFrom', type: 'date', min: today })),
       h('label.field', 'Latest date (optional)', h('input', { name: 'preferredTo', type: 'date', min: today }))),
     h('label.field', 'Anything we should know (optional)', h('textarea', { name: 'notes', rows: 3, maxlength: 500, placeholder: 'e.g. renewal, my passport expires in March' })),
     h('p.small.muted', 'Do not type passport, ID or NIN numbers here. Your agent will ask for what is needed when booking.'),
+    s.bookWith === 'you' ? h('div.notice.info', 'This system only accepts bookings on your own profile, so your agent books it together with you, usually on a short call.') : null,
     s.restricted ? h('label.check', h('input', { type: 'checkbox', name: 'acknowledgedRestrictions' }),
       h('span', 'I have read the current restrictions for this service and understand an agent will first check whether it applies to me.')) : null,
     h('label.check', h('input', { type: 'checkbox', name: 'consent' }),
-      h('span', 'I agree that an agent contacts me and books this appointment on the official system in my name. Official fees are paid by me on that system.')),
+      h('span', s.bookWith === 'you'
+        ? 'I agree that an agent contacts me and books this appointment together with me on my own profile on the official system. Official fees are paid by me.'
+        : 'I agree that an agent contacts me and books this appointment on the official system in my name. Official fees are paid by me on that system.')),
     h('button.btn.block', { type: 'submit' }, 'Send request'));
   form.addEventListener('submit', async e => {
     e.preventDefault();
