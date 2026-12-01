@@ -3,7 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "description": "Google Play and App Store builds of the Thuso Travel traveller app (Capacitor shell around ../app).",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build:web": "node scripts/build-web.mjs",
     "add:android": "npx cap add android && npx capacitor-assets generate --android && node scripts/patch-native.mjs android",
@@ -25,5 +27,8 @@
     "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^8.0.0",
     "esbuild": "^0.25.0"
+  },
+  "overrides": {
+    "sharp": "^0.34.0"
   }
 }
