@@ -2,7 +2,8 @@
 // me, guide, phrases, safety profile, shake to SOS.
 import { get, post, session, sendOrQueue } from '../core/api.js';
 import { store } from '../core/store.js';
-import { h, icon, sheet, toast, empty, skeleton, errorBox, formData, relTime } from '../core/ui.js';
+import { h, icon, sheet, toast, empty, skeleton, errorBox, formData, relTime, confirmSheet } from '../core/ui.js';
+import { keepFile, getFile, deleteFile, asFile, newId } from '../core/devicefiles.js';
 import { getPosition, lastPosition, countryAt, fmtCoord, distanceKm, mapsLink, directionsLink } from '../core/geo.js';
 import { go } from '../core/router.js';
 import { signInPrompt } from './profile.js';
@@ -114,7 +115,7 @@ const TOOLS = [
   ['numbers', 'phone', 'Emergency numbers', 'Numbers for 197 countries, with the source and date they were checked.'],
   ['guide', 'book', 'Emergency guide', 'What to do in a medical emergency, fire, robbery, earthquake or drowning.'],
   ['phrases', 'chat', 'Emergency phrases', 'Key phrases in 22 languages. Tap to copy.'],
-  ['profile', 'heart', 'Safety profile', 'Blood type, allergies, medication and an emergency contact, ready to share.'],
+  ['profile', 'heart', 'Safety profile', 'Blood type, allergies, medication with photos and prescriptions, and an emergency contact.'],
 ];
 
 async function hub(view, ctx) {
@@ -321,24 +322,154 @@ let ctxRender = () => {};
 // ── Safety profile (stays on this device) ───────────────────────────────────
 const PROFILE_FIELDS = [
   ['name', 'Full name'], ['bloodType', 'Blood type'], ['allergies', 'Allergies'], ['conditions', 'Medical conditions'],
-  ['medications', 'Medication'], ['contactName', 'Emergency contact name'], ['contactPhone', 'Emergency contact phone'], ['notes', 'Other notes'],
+  ['contactName', 'Emergency contact name'], ['contactPhone', 'Emergency contact phone'], ['notes', 'Other notes'],
 ];
+const MEDS = 'safetyMedications';
+
+// Medication list: name, dose, when to take it, photos of the pack and the
+// prescription. Kept on this device only (photos in IndexedDB).
+function loadMeds() {
+  const meds = store.get(MEDS, null);
+  if (meds) return meds;
+  const old = store.get('safetyProfile', {}).medications; // earlier versions had one text box
+  const start = old ? [{ id: newId(), name: old, dose: '', schedule: '', doctor: '', notes: '', photos: [], prescriptions: [] }] : [];
+  store.set(MEDS, start);
+  return start;
+}
+const saveMeds = meds => store.set(MEDS, meds);
+
+function medLine(m) {
+  return [m.name, m.dose, m.schedule].filter(Boolean).join(', ') + (m.doctor ? ` (prescribed by ${m.doctor})` : '');
+}
+
+// Thumbnail for a stored file; tap to view it full size.
+function thumb(meta, { onRemove, zoom = true } = {}) {
+  const box = h('div.thumb', { title: meta.name });
+  getFile(meta.id).then(rec => {
+    if (!rec) { box.append(h('span.small.muted', 'Missing')); return; }
+    const url = URL.createObjectURL(rec.blob);
+    const view = rec.type === 'application/pdf' && !zoom
+      ? h('span.thumb-pdf', icon('file'), h('span', 'PDF'))
+      : rec.type === 'application/pdf'
+      ? h('a.thumb-pdf', { href: url, target: '_blank', rel: 'noopener' }, icon('file'), h('span', 'PDF'))
+      : h('img', { src: url, alt: meta.name, onclick: zoom ? () => viewImage(url, meta.name) : null });
+    box.prepend(view);
+  }).catch(() => box.append(h('span.small.muted', 'Cannot show')));
+  if (onRemove) box.append(h('button.thumb-x', { type: 'button', 'aria-label': `Remove ${meta.name}`, onclick: onRemove }, icon('x', 'sm')));
+  return box;
+}
+
+function viewImage(url, name) {
+  sheet(name, h('img', { src: url, alt: name, style: 'width:100%;border-radius:10px' }), { wide: true });
+}
+
+function filePicker(label, hint, accept, list) {
+  const grid = h('div.thumbs');
+  const draw = () => grid.replaceChildren(...list.map(m => thumb(m, { onRemove: () => { list.splice(list.indexOf(m), 1); draw(); } })));
+  const input = h('input', { type: 'file', accept, multiple: true, class: 'sr-only' }); // the phone offers camera or gallery
+  input.addEventListener('change', async () => {
+    for (const f of input.files) {
+      try { list.push(await keepFile(f)); } catch (e) { toast(e.message); }
+    }
+    input.value = '';
+    draw();
+  });
+  draw();
+  return h('div.field',
+    h('span.combo-label', label), h('span.small.muted', hint), grid,
+    h('label.btn.secondary.sm', { style: 'justify-self:start' }, icon('upload', 'sm'), 'Add', input));
+}
+
+function editMed(existing, onDone) {
+  const m = existing ? { ...existing, photos: [...existing.photos], prescriptions: [...existing.prescriptions] }
+    : { id: newId(), name: '', dose: '', schedule: '', doctor: '', notes: '', photos: [], prescriptions: [] };
+  const before = new Set([...(existing ? existing.photos : []), ...(existing ? existing.prescriptions : [])].map(f => f.id));
+  let saved = false;
+  sheet(existing ? 'Edit medication' : 'Add medication', close => {
+    const form = h('form.form', { novalidate: true },
+      h('label.field', 'Medicine name', h('input', { name: 'name', value: m.name, required: true, placeholder: 'For example Metformin 500 mg' })),
+      h('div.cols',
+        h('label.field', 'Dose', h('input', { name: 'dose', value: m.dose, placeholder: '1 tablet' })),
+        h('label.field', 'When to take it', h('input', { name: 'schedule', value: m.schedule, placeholder: 'Morning and night, with food' }))),
+      h('label.field', 'Prescribed by (optional)', h('input', { name: 'doctor', value: m.doctor, placeholder: 'Doctor or clinic' })),
+      filePicker('Photos of the medicine', 'The box, bottle or blister pack, so it can be recognised or bought abroad.', 'image/*', m.photos),
+      filePicker('Prescription', 'A photo or PDF of the prescription. Useful at customs and pharmacies.', 'image/*,application/pdf', m.prescriptions),
+      h('label.field', 'Notes (optional)', h('textarea', { name: 'notes', value: m.notes, placeholder: 'Keep cool, do not take with alcohol' })),
+      h('div.row',
+        h('button.btn', { type: 'submit' }, 'Save on this device'),
+        existing ? h('button.btn.ghost.danger', { type: 'button', onclick: async () => {
+          if (!await confirmSheet('Delete medication', `Delete ${existing.name} and its photos from this device?`, 'Delete', { danger: true })) return;
+          for (const f of [...existing.photos, ...existing.prescriptions]) await deleteFile(f.id).catch(() => {});
+          saveMeds(loadMeds().filter(x => x.id !== existing.id));
+          saved = true; close(); onDone(); toast('Deleted');
+        } }, icon('trash', 'sm'), 'Delete') : null));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const d = formData(form);
+      if (!d.name) { toast('Add the medicine name'); return; }
+      Object.assign(m, { name: d.name, dose: d.dose, schedule: d.schedule, doctor: d.doctor, notes: d.notes });
+      const all = loadMeds();
+      const i = all.findIndex(x => x.id === m.id);
+      if (i >= 0) all[i] = m; else all.push(m);
+      saveMeds(all);
+      // Files removed while editing are deleted from the device.
+      const keep = new Set([...m.photos, ...m.prescriptions].map(f => f.id));
+      for (const id of before) if (!keep.has(id)) await deleteFile(id).catch(() => {});
+      saved = true; close(); onDone(); toast('Saved on this device');
+    });
+    return form;
+  }, { wide: true, onClose: () => {
+    if (saved) return;
+    // Closed without saving: drop files added in this sheet.
+    for (const f of [...m.photos, ...m.prescriptions]) if (!before.has(f.id)) deleteFile(f.id).catch(() => {});
+  } });
+}
+
+function medsCard() {
+  const list = h('div.meds');
+  const draw = () => {
+    const meds = loadMeds();
+    list.replaceChildren(...(meds.length ? meds.map(m => h('button.med', { type: 'button', onclick: () => editMed(m, draw) },
+      h('div.med-head', h('b', m.name), h('span.row', { style: 'gap:6px' },
+        m.photos.length ? h('span.badge', `${m.photos.length} photo${m.photos.length > 1 ? 's' : ''}`) : null,
+        m.prescriptions.length ? h('span.badge.ok', 'Prescription') : h('span.badge.warn', 'No prescription'))),
+      (m.dose || m.schedule) ? h('div.small.muted', [m.dose, m.schedule].filter(Boolean).join(', ')) : null,
+      m.photos.length || m.prescriptions.length ? h('div.thumbs.small', [...m.photos, ...m.prescriptions].slice(0, 4).map(f => thumb(f, { zoom: false }))) : null))
+      : [h('p.muted', { style: 'margin:0' }, 'Add each medicine you travel with. A photo of the pack and the prescription help at customs, pharmacies and hospitals abroad.')]));
+  };
+  draw();
+  return h('div.card', { style: 'margin-top:16px' },
+    h('div.row.between', { style: 'margin-bottom:12px' }, h('h2', { style: 'margin:0' }, 'Medication and prescriptions'),
+      h('button.btn.sm', { type: 'button', onclick: () => editMed(null, draw) }, icon('plus', 'sm'), 'Add medication')),
+    list);
+}
+
 function profilePage(view) {
   const saved = store.get('safetyProfile', {});
   const form = h('form.form', h('div.cols', PROFILE_FIELDS.map(([k, label]) =>
     h('label.field', label, k === 'notes' ? h('textarea', { name: k, value: saved[k] || '' }) : h('input', { name: k, value: saved[k] || '', type: k === 'contactPhone' ? 'tel' : 'text' })))),
   h('div.row', h('button.btn', { type: 'submit' }, 'Save on this device'), h('button.btn.secondary', { type: 'button', onclick: share }, icon('share', 'sm'), 'Share')));
-  form.addEventListener('submit', e => { e.preventDefault(); store.set('safetyProfile', formData(form)); toast('Saved on this device'); });
+  form.addEventListener('submit', e => { e.preventDefault(); store.set('safetyProfile', { ...store.get('safetyProfile', {}), ...formData(form) }); toast('Saved on this device'); });
   async function share() {
     const d = formData(form);
-    const text = PROFILE_FIELDS.filter(([k]) => d[k]).map(([k, label]) => `${label}: ${d[k]}`).join('\n');
+    const meds = loadMeds();
+    const lines = PROFILE_FIELDS.filter(([k]) => d[k]).map(([k, label]) => `${label}: ${d[k]}`);
+    if (meds.length) lines.push('Medication:', ...meds.map(m => `- ${medLine(m)}`));
+    const text = lines.join('\n');
     if (!text) { toast('Fill in your profile first'); return; }
-    if (navigator.share) { try { await navigator.share({ title: 'Safety profile', text }); return; } catch { return; } }
-    try { await navigator.clipboard.writeText(text); toast('Copied'); } catch { toast('Sharing is not available'); }
+    // Photos and prescriptions go along where the phone can share files.
+    let files = [];
+    try { files = (await Promise.all(meds.flatMap(m => [...m.photos, ...m.prescriptions]).map(asFile))).filter(Boolean); } catch { files = []; }
+    if (navigator.share) {
+      const withFiles = files.length && navigator.canShare && navigator.canShare({ files }) ? { files } : {};
+      try { await navigator.share({ title: 'Safety profile', text, ...withFiles }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+      try { await navigator.share({ title: 'Safety profile', text }); return; } catch { return; }
+    }
+    try { await navigator.clipboard.writeText(text); toast(files.length ? 'Copied the text. Photos can be shared from a phone.' : 'Copied'); } catch { toast('Sharing is not available'); }
   }
   view.append(back(), h('h1', 'Safety profile'),
-    h('div.notice.info', 'Stored only on this device. Share it with your travel companions or show it to medical staff.'),
-    h('div.card', form));
+    h('div.notice.info', 'Stored only on this device, photos included. Share it with your travel companions or show it to medical staff.'),
+    h('div.card', form), medsCard());
 }
 
 const back = () => h('a.btn.ghost.sm', { href: '#/safety', style: 'padding-left:0;margin-bottom:6px' }, 'Back to Safety');
