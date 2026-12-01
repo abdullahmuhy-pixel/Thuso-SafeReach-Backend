@@ -30,6 +30,8 @@ or `.env` file is needed.
 | `errors.api.test.js` | Malformed input and internal failures never crash the server or leak internals |
 | `flights.unit.test.js` | Flight dates, search rules, currency conversion, ranking scores, price-alert rules, sample fares, Travelpayouts and Duffel mapping against recorded responses, the search robot (merge, failures, cache) |
 | `flights.api.test.js` | Flight search and calendar over HTTP, price watches (ownership, limits, pause/resume), the price robot raising alerts, expiry, the alert inbox |
+| `appointments.unit.test.js` | Catalogue, watch input rules, slot filters, change detection (new, still open, gone, CAPTCHA ignored), alert wording, field encryption |
+| `appointments.api.test.js` | Watches with encrypted identity never echoed, consent and limits, privacy, worker token, worker results reaching the inbox, one result fanning out to a group, the staff desk with branch scoping |
 | `platform.api.test.js` | Brand settings, module registry rules (unique paths, mount order, `MODULES` switch), `GET /api/platform`, old SafeReach paths still answering |
 | `models.test.js` | Mongoose schema rules and that secrets are never serialised (needs no database) |
 
@@ -37,3 +39,5 @@ or `.env` file is needed.
 
 The real Mongoose queries inside `repositories/` are not exercised here — that would need
 a database (for example `mongodb-memory-server`). The tests prove the API logic around them.
+
+The Python worker has its own suite: `cd workers/slotwatch && python -m pytest -q` (CircleCI job `worker-tests`).

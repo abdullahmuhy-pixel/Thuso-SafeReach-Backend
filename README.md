@@ -8,7 +8,7 @@ serves every product line:
 | Accounts | Traveller and staff accounts, roles, branches, two-factor sign-in | Live |
 | SafeReach (safety) | Check-in timers, SOS, incident reports, coordinator response desk | Live |
 | Flights | Cheapest-fare search, fare calendar, price watches with drop alerts | Live |
-| Appointments | Alerts when visa, ID and passport appointment slots open | Planned |
+| Appointments | Alerts when visa, residence and ID appointment slots open (Spain live; UK, South Africa, Nigeria next) | Live |
 | Agency | Trips, quotes, bookings, payments, customer records | Planned |
 
 The business name lives in `.env` (`BRAND_NAME`), so renaming is a settings
@@ -55,6 +55,9 @@ modules/
   accounts/          routes, repositories, models, services for users and branches
   safety/            SafeReach: check-ins, SOS, incidents, coordinator desk, sweeper
   flights/           fare providers, search robot, price watches + sweeper, alert inbox
+  appointments/      appointment watches, worker API, alert rules, staff desk
+workers/
+  slotwatch/         Python + Playwright worker that checks government portals
 seed/  tests/  docs/
 index.html, coordinator.html, website.html, api.js, sw.js   current web pages (GitHub Pages)
 ```
@@ -123,6 +126,9 @@ Only pushes to `main` redeploy the API on Render and republish the pages.
 | Admin | `/api/admin/users` (create, role, active, branch, reset-password, reset-2fa), `/api/admin/branches` | Admin |
 | Flights | `GET /api/flights/search`, `/calendar`, `/sources` | Public |
 | Price watches | `/api/flights/watches` (create, list, get, pause/resume, target, delete), `/api/flights/alerts` (inbox, mark read) | Any signed-in user |
+| Appointments | `GET /api/appointments/catalog`; `/api/appointments/watches` (create, list, get, update, delete), `/alerts` | Public; any signed-in user |
+| Appointments desk | `GET /api/appointments/desk` (watches, open slots, worker health) | Coordinator, admin |
+| Appointments worker | `GET /api/appointments/worker/watches`, `POST /results` | Worker token |
 | Platform | `GET /api/platform` (brand name and enabled modules) | Public |
 | Health | `GET /api/health` | Public |
 
@@ -131,7 +137,9 @@ Only pushes to `main` redeploy the API on Render and republish the pages.
 Passwords are hashed with bcrypt (12 rounds); sessions are signed tokens that
 last one hour and stop working after a password change; every field is
 checked against a whitelist pattern; errors return a generic message; secrets
-live in environment variables, never in the repository.
+live in environment variables, never in the repository. Identity documents for
+appointment watches are encrypted (AES-256-GCM, `core/services/FieldCipher.js`),
+never returned by the API, and deleted with the watch.
 
 ## Known limitations
 

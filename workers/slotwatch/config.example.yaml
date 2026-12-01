@@ -1,0 +1,87 @@
+# Copy to config.yaml. Secrets go in .env and are referenced as ${NAME}.
+
+settings:
+  data_dir: data
+  timezone: Africa/Johannesburg     # for the daily digest
+  headless: true
+  save_pages: on_error              # never | on_error | always  (HTML snapshots for debugging)
+  health_port: 8787                 # GET http://host:8787/health
+  heartbeat_url: ${HEARTBEAT_URL:-} # optional healthchecks.io ping URL
+  deadman_minutes: 60               # alert if no successful check for this long
+  daily_digest_at: "21:00"
+  admin_channels: [me_telegram]     # where problems / health alerts go
+  telegram_commands: true           # /status /pause /resume /check /insights
+
+channels:
+  me_telegram:
+    type: telegram
+    token: ${TELEGRAM_TOKEN}
+    chat_ids: ["${TELEGRAM_CHAT_ID}"]
+  phone_push:
+    type: ntfy
+    topic: ${NTFY_TOPIC}            # pick a long random topic name
+  # family_discord:
+  #   type: discord
+  #   webhook_url: ${DISCORD_WEBHOOK}
+  #   mention: "@here"
+  # me_email:
+  #   type: email
+  #   host: smtp.gmail.com
+  #   port: 587
+  #   username: ${SMTP_USER}
+  #   password: ${SMTP_PASS}        # use an app password
+  #   to: you@example.com
+
+# Optional: be MORE conservative than built-in limits (you can't go below them).
+provider_limits:
+  spain_icp:
+    min_interval_minutes: 6
+    min_gap_seconds: 120
+    max_checks_per_day: 120
+
+watches:
+  - id: huellas-madrid
+    provider: spain_icp
+    label: "Huellas TIE — Madrid"
+    params:
+      province: Madrid               # or 28
+      procedure: huellas             # huellas | nie | certificado_ue | recogida_tie | autorizacion_regreso | certificados_nie
+      office: any                    # or part of an office name, e.g. "Aluche"
+      doc_type: nie                  # nie | passport | dni
+      doc_number: ${ES_NIE}
+      full_name: ${ES_FULL_NAME}
+      country: ${ES_COUNTRY:-}       # as listed in the portal, e.g. SUDAFRICA
+      depth: offices                 # offices = lighter; slots = also reads dates (needs phone+email)
+    filters:
+      offices_exclude: ["Alcalá"]
+    schedule:
+      interval_minutes: 10
+      jitter: 0.25
+      active_hours: "07:00-23:30"    # Europe/Madrid
+      hot_windows: ["08:45-09:45", "13:45-14:30"]   # replace with `slotwatch insights` output after a week
+      hot_interval_minutes: 5
+      timezone: Europe/Madrid
+    notify: [me_telegram, phone_push]
+    quiet_hours: "23:30-07:00"
+    urgent_breaks_quiet: true        # new slots still wake you up
+    realert_minutes: 30
+    notify_on_gone: true
+
+  - id: nie-barcelona-dates
+    enabled: false
+    provider: spain_icp
+    label: "NIE — Barcelona (next 3 weeks, mornings)"
+    params:
+      province: 8
+      procedure: nie
+      doc_type: passport
+      doc_number: ${ES_PASSPORT}
+      full_name: ${ES_FULL_NAME}
+      depth: slots
+      phone: ${ES_PHONE}
+      email: ${ES_EMAIL}
+    filters:
+      within_days: 21
+      weekdays: [0, 1, 2, 3, 4]
+      time_to: "13:00"
+    notify: [me_telegram]

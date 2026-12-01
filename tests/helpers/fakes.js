@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let seq = 1;
 const oid = () => (seq++).toString(16).padStart(24, '0'); // always a valid 24-char hex ObjectId
 
-const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], failNext: new Set() };
+const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], failNext: new Set() };
 
 // Lets a test make one repository method throw once, to prove the API
 // survives an unexpected failure instead of crashing.
@@ -170,10 +170,54 @@ const PriceAlertRepository = {
   },
 };
 
+// Appointment watches: identityEnc behaves like select:false (hidden unless asked for).
+const findAppt = id => state.apptWatches.find(w => w._id === String(id)) || null;
+const hideIdentity = ({ identityEnc, ...w }) => ({ ...w, activeSlots: [...(w.activeSlots || [])], checks: { ...w.checks } });
+const AppointmentWatchRepository = {
+  async create(d) {
+    const w = { _id: oid(), status: 'active', office: 'any', depth: 'offices', filters: {}, label: null, realertMinutes: 30,
+      notifyGone: true, lastStatus: null, lastMessage: null, lastCheckedAt: null, lastAlertAt: null, activeSlots: [],
+      checks: { total: 0, answered: 0, withSlots: 0 }, createdAt: new Date(), updatedAt: new Date(), ...d };
+    state.apptWatches.push(w); return hideIdentity(w);
+  },
+  async findById(id) { const w = findAppt(id); return w ? hideIdentity(w) : null; },
+  async findByUser(userId) { return state.apptWatches.filter(w => String(w.userId) === String(userId)).reverse().map(hideIdentity); },
+  async countActiveByUser(userId) { return state.apptWatches.filter(w => String(w.userId) === String(userId) && w.status === 'active').length; },
+  async findActiveWithIdentity() { return state.apptWatches.filter(w => w.status === 'active').map(w => ({ ...w })); },
+  async update(id, fields) { const w = findAppt(id); if (!w) return null; Object.assign(w, fields, { updatedAt: new Date() }); return hideIdentity(w); },
+  async recordResult(id, { status, message, at, activeSlots, answered, withSlots, alerted }) {
+    const w = findAppt(id);
+    Object.assign(w, { lastStatus: status, lastMessage: message, lastCheckedAt: at });
+    if (answered) w.activeSlots = activeSlots;
+    if (alerted) w.lastAlertAt = at;
+    w.checks.total += 1; if (answered) w.checks.answered += 1; if (withSlots) w.checks.withSlots += 1;
+    return hideIdentity(w);
+  },
+  async remove(id) { state.apptWatches = state.apptWatches.filter(w => w._id !== String(id)); },
+  async listForDesk({ branchId } = {}) {
+    return state.apptWatches
+      .filter(w => !branchId || !w.ngoBranch || String(w.ngoBranch) === String(branchId))
+      .map(w => ({ ...hideIdentity(w), userId: populate(w.userId) }));
+  },
+};
+
+const AppointmentAlertRepository = {
+  async create(d) { const a = { _id: oid(), read: false, createdAt: new Date(), ...d }; state.apptAlerts.push(a); return a; },
+  async findByUser(userId, { unreadOnly = false } = {}) {
+    return state.apptAlerts.filter(a => String(a.userId) === String(userId) && (!unreadOnly || !a.read)).reverse();
+  },
+  async markRead(id, userId) {
+    const a = state.apptAlerts.find(x => x._id === String(id) && String(x.userId) === String(userId));
+    if (!a) return null; a.read = true; return a;
+  },
+};
+
 function reset() {
   for (const k of ['users', 'branches', 'alerts', 'incidents', 'checkIns', 'dispatched']) state[k].length = 0;
   state.priceWatches = [];
   state.priceAlerts = [];
+  state.apptWatches = [];
+  state.apptAlerts = [];
   state.failNext.clear();
 }
 
@@ -196,10 +240,12 @@ function installAll() {
   replaceModule(projectFile('core/notifications/NotificationDispatcher'), NotificationDispatcher);
   replaceModule(projectFile('modules/flights/repositories/PriceWatchRepository'), PriceWatchRepository);
   replaceModule(projectFile('modules/flights/repositories/PriceAlertRepository'), PriceAlertRepository);
+  replaceModule(projectFile('modules/appointments/repositories/AppointmentWatchRepository'), AppointmentWatchRepository);
+  replaceModule(projectFile('modules/appointments/repositories/AppointmentAlertRepository'), AppointmentAlertRepository);
   replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
   // 127.0.0.1; they are a library concern, not something we are testing here.
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());
 }
 
-module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, ROOT };
+module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ROOT };

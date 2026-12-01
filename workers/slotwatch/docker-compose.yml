@@ -1,0 +1,11 @@
+services:
+  slotwatch:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./.env:/app/.env:ro
+      - ./data:/app/data            # SQLite, browser profile, HTML snapshots
+    ports:
+      - "127.0.0.1:8787:8787"       # health endpoint, local only
+    shm_size: "1gb"                 # Chromium needs more than Docker's 64MB default

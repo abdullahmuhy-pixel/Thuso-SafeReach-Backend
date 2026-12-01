@@ -28,7 +28,7 @@ nothing to change.
    │   accounts      users, roles, branches, 2FA                (required)      │
    │   safety        SafeReach check-ins, SOS, incidents        (live)          │
    │   flights       search, fare calendar, price watches       (live)          │
-   │   appointments  appointment watches, alerts, booking help  (planned)       │
+   │   appointments  appointment watches, alerts, staff desk    (live)          │
    │   agency        trips, quotes, bookings, payments, CRM     (planned)       │
    └───────────────────────────────────┬────────────────────────────────────────┘
                                        │ MongoDB Atlas
@@ -102,21 +102,50 @@ Alerts go to an in-app inbox (`/api/flights/alerts`). Phone push, SMS and
 email delivery will come with a platform-wide notifications upgrade, because
 the current SMS and push senders are still stubs.
 
-## 3. Appointments module (planned)
+## 3. Appointments module (live)
 
-`slotwatch` (already built, Python and Playwright) moves into
-`workers/slotwatch/`. Two changes connect it to the platform:
+```
+ traveller app ──POST /api/appointments/watches──► API (identity encrypted, consent stored)
+                                                    │
+ workers/slotwatch ◄──GET /worker/watches───────────┤  worker token
+   groups watches by (province, procedure, office, depth)
+   checks each group politely (5-min floor, 90 s gap, 150/day, no CAPTCHA solving)
+   ──POST /worker/results {watchIds, status, slots}──►  each watch: own filters,
+                                                        new / still open / gone,
+                                                        alert inbox with booking
+                                                        link and document checklist
+```
 
-1. Watches live in MongoDB and are created in the app. The worker reads them
-   from the API with a service token.
-2. The worker posts each check result to the API. The API decides who to
-   alert, using the same notifications as SafeReach, and keeps the history.
+| Piece | Where |
+|---|---|
+| Catalogue (52 provinces, 6 procedures, checklists, "coming soon" countries) | `modules/appointments/catalog.js` |
+| Input rules, filters, change detection, alert wording | `modules/appointments/services/rules.js` |
+| Result processing (the only place alerts are created) | `modules/appointments/services/results.js` |
+| Traveller and staff routes, worker routes | `modules/appointments/routes/` |
+| Field encryption | `core/services/FieldCipher.js` |
+| Worker platform mode | `workers/slotwatch/slotwatch/platform_worker.py` |
 
-**Service offer.** Sell assistance, not slots: monitoring, a document
-checklist, and a human-assisted booking where the traveller confirms. Never
-hold or resell appointments. In Spain, bot-hoarding and resale of citas is
-treated as a crime. The worker keeps slotwatch's polite limits: 5-minute
-floor, a daily cap, no CAPTCHA solving.
+**Rules that protect travellers and the portal:**
+- An explicit consent flag is required to create a watch. The identity is
+  encrypted at rest and is never returned by the API (staff see "NIE ending
+  21Z"). Deleting the watch deletes the identity.
+- Limits: 3 active watches per traveller, 25 per agent.
+- Grouping means ten travellers waiting for the same office cost one check.
+  If a check fails on one person's details, the next member's details are
+  used next time.
+- CAPTCHA, blocks and errors never change a traveller's open slots, so there
+  are no false "gone" then "open again" alerts.
+- The service offered is assistance, not slots: monitoring, a checklist, and
+  the traveller books. Nothing is ever held or resold.
+
+**Running the worker** (needs a machine that can run Chromium; a home
+connection or an EU server avoids blocks from the Spanish portal):
+
+```
+cd workers/slotwatch
+pip install -r requirements.txt && playwright install chromium
+PLATFORM_API_URL=https://your-api PLATFORM_WORKER_TOKEN=... python -m slotwatch platform
+```
 
 ## 4. Agency module (planned)
 
@@ -144,8 +173,8 @@ Replace the three pages with one app and one staff desk.
 |---|---|---|
 | 1 | Platform foundation: modules, registry, brand settings, `/api/platform`, CI on all branches | Done (this branch) |
 | 2 | Flights module: providers, search API, price-watch robot, tests | Done |
-| 3 | Appointments module: API, slotwatch worker moved in and connected | Next |
-| 4 | Web app redesign: traveller app and agency desk | |
+| 3 | Appointments module: API, slotwatch worker moved in and connected | Done |
+| 4 | Web app redesign: traveller app and agency desk | Next |
 | 5 | Agency module: customers, trips, quotes, payments | |
 | 6 | Launch: own repository and name, domain, production hosting, privacy policy | |
 

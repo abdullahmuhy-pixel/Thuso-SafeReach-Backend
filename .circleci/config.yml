@@ -11,7 +11,19 @@ jobs:
       - run:
           name: Run automated tests
           command: npm test
+  worker-tests:
+    docker:
+      - image: cimg/python:3.12
+    steps:
+      - checkout
+      - run:
+          name: Install worker dependencies
+          command: pip install -r workers/slotwatch/requirements-dev.txt
+      - run:
+          name: Run worker tests
+          command: cd workers/slotwatch && python -m pytest -q
 workflows:
   backend-ci:
     jobs:
       - build-and-test
+      - worker-tests
