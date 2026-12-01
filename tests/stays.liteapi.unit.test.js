@@ -91,6 +91,27 @@ describe('LiteAPI search', () => {
     assert.equal(log.filter(l => l.url.includes('/data/places')).length, 1);
   });
 
+  it('prefers the place in the countries we serve, and offers the others', async () => {
+    const places = [
+      { placeId: 'MX1', displayName: 'Lagos de Moreno', formattedAddress: 'Jalisco, Mexico' },
+      { placeId: 'PT1', displayName: 'Lagos', formattedAddress: 'Portugal' },
+      { placeId: 'NG1', displayName: 'Lagos', formattedAddress: 'Lagos, Nigeria' },
+    ];
+    const log = [];
+    const base = fakeFetch(log);
+    const f = async (url, opts) => (url.includes('/data/places') ? { ok: true, status: 200, json: async () => ({ data: places }) } : base(url, opts));
+    const p = new LiteApiProvider({ apiKey: 'sand_test', fetchImpl: f });
+    const r = await p.search({ ...q, nationality: 'ZA' });
+    assert.equal(r.place.placeId, 'NG1');
+    assert.deepEqual(r.alternatives.map(a => a.placeId), ['MX1', 'PT1']);
+    assert.equal(log.find(l => l.url.includes('/hotels/rates')).body.placeId, 'NG1');
+    const pt = await p.search({ ...q, placeId: 'PT1' });
+    assert.equal(pt.place.placeId, 'PT1');
+    assert.equal(log.filter(l => l.url.includes('/hotels/rates')).pop().body.placeId, 'PT1');
+    // The traveller's own country comes first.
+    assert.equal(p.rankPlaces(places.map(x => ({ placeId: x.placeId, name: x.displayName, address: x.formattedAddress })), 'PT')[0].placeId, 'PT1');
+  });
+
   it('reports supplier errors', async () => {
     const p = new LiteApiProvider({ apiKey: 'bad', fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({ error: { code: 401, message: 'unauthorized' } }) }) });
     await assert.rejects(p.search(q), /LiteAPI 401: unauthorized/);
@@ -102,7 +123,7 @@ describe('search and offer rules', () => {
   it('read a search from a query string', () => {
     const v = rules.validateSearch({ destination: 'Lagos', checkIn: '2027-01-12', checkOut: '2027-01-15', adults: '2', currency: 'ngn' }, T);
     assert.equal(v.ok, true, v.error);
-    assert.deepEqual(v.query, { destination: 'Lagos', checkIn: '2027-01-12', checkOut: '2027-01-15', rooms: 1, adults: 2, children: 0, minStars: null, currency: 'NGN', nationality: 'ZA' });
+    assert.deepEqual(v.query, { destination: 'Lagos', placeId: null, checkIn: '2027-01-12', checkOut: '2027-01-15', rooms: 1, adults: 2, children: 0, minStars: null, currency: 'NGN', nationality: 'ZA' });
     assert.equal(rules.validateSearch({ destination: 'Lagos', checkIn: '2027-01-12', checkOut: '2027-01-15', currency: 'JPY' }, T).ok, false);
     assert.equal(rules.validateSearch({ destination: 'Lagos', checkIn: '2027-01-12', checkOut: '2027-01-15', nationality: 'Nigeria' }, T).ok, false);
     assert.equal(rules.validateSearch({ destination: 'Lagos', checkIn: '2027-01-15', checkOut: '2027-01-12' }, T).ok, false);

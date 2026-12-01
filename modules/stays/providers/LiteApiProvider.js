@@ -8,7 +8,7 @@ const DETAIL_LIMIT = 15;       // hotels we look up names and photos for, when r
 const RESULT_LIMIT = 30;
 
 class LiteApiProvider {
-  constructor({ apiKey, margin = null, fetchImpl = globalThis.fetch, timeoutMs = 15000 } = {}) {
+  constructor({ apiKey, margin = null, fetchImpl = globalThis.fetch, timeoutMs = 15000, preferredCountries = ['NG', 'ZA', 'GB', 'ES'] } = {}) {
     this.apiKey = apiKey;
     this.margin = Number.isFinite(margin) ? margin : null;
     this.fetch = fetchImpl;
@@ -17,6 +17,7 @@ class LiteApiProvider {
     this.name = 'LiteAPI';
     this.sandbox = /^sand/.test(apiKey || '');
     this.places = new Map();
+    this.preferredCountries = preferredCountries;
   }
 
   async call(path, { method = 'GET', body } = {}) {
@@ -42,21 +43,35 @@ class LiteApiProvider {
 
   // Place lookups are billed per call (about $0.01) and a city's place ID does
   // not change, so each destination is looked up once per server start.
-  async findPlace(text) {
+  async findPlaces(text) {
     const key = text.trim().toLowerCase();
     if (this.places.has(key)) return this.places.get(key);
     const r = await this.call('/data/places?textQuery=' + encodeURIComponent(text));
-    const p = (r.data || [])[0];
-    const place = p ? { placeId: p.placeId, name: p.displayName, address: p.formattedAddress || null } : null;
+    const list = (r.data || []).filter(p => p && p.placeId).slice(0, 6)
+      .map(p => ({ placeId: p.placeId, name: p.displayName, address: p.formattedAddress || null }));
     if (this.places.size >= 2000) this.places.delete(this.places.keys().next().value);
-    this.places.set(key, place);
-    return place;
+    this.places.set(key, list);
+    return list;
+  }
+
+  // "Lagos" matches Lagos, Nigeria and Lagos de Moreno, Mexico: prefer the
+  // traveller's own country, then the countries the business serves.
+  rankPlaces(list, nationality) {
+    const prefer = [nationality, ...this.preferredCountries].filter(Boolean);
+    const score = p => {
+      const where = `${p.address || ''} ${p.name || ''}`.toLowerCase();
+      const i = prefer.findIndex(code => (COUNTRY_NAMES[code] || []).some(n => where.includes(n)));
+      return i === -1 ? prefer.length : i;
+    };
+    return list.map((p, i) => ({ p, i, s: score(p) })).sort((a, b) => a.s - b.s || a.i - b.i).map(x => x.p);
   }
 
   // q: { destination, checkIn, checkOut, rooms, adults, children, minStars, currency, nationality }
   async search(q) {
-    const place = await this.findPlace(q.destination);
-    if (!place) return { place: null, hotels: [] };
+    const found = this.rankPlaces(await this.findPlaces(q.destination), q.nationality);
+    const place = (q.placeId && found.find(p => p.placeId === q.placeId)) || found[0] || null;
+    const alternatives = found.filter(p => p !== place).slice(0, 4);
+    if (!place) return { place: null, alternatives: [], hotels: [] };
     const body = {
       placeId: place.placeId, checkin: q.checkIn, checkout: q.checkOut, occupancies: occupancies(q),
       currency: q.currency, guestNationality: q.nationality, maxRatesPerHotel: 1, includeHotelData: true,
@@ -85,7 +100,7 @@ class LiteApiProvider {
         room: o.room, board: o.board, refundable: o.refundable, freeCancelUntil: o.cancelUntil, taxesIncluded: o.taxesIncluded,
       };
     }).filter(hh => !q.minStars || hh.stars === null || hh.stars >= q.minStars);
-    return { place, hotels };
+    return { place, alternatives, hotels };
   }
 }
 
@@ -122,6 +137,13 @@ function cheapestOffer(h) {
   }
   return best;
 }
+
+// How countries appear in LiteAPI place addresses, for ranking places.
+const COUNTRY_NAMES = {
+  NG: ['nigeria'], ZA: ['south africa'], GB: ['united kingdom', ' uk', 'england', 'scotland', 'wales'], ES: ['spain', 'españa'],
+  GH: ['ghana'], KE: ['kenya'], US: ['united states', ' usa'], FR: ['france'], DE: ['germany'], PT: ['portugal'],
+  AE: ['united arab emirates', ' uae'], IN: ['india'], CN: ['china'], EG: ['egypt'], MA: ['morocco'], CA: ['canada'],
+};
 
 // 4 -> [4, 4.5, 5]: LiteAPI matches star ratings exactly, to the half star.
 function starsFrom(min) { const out = []; for (let v = min; v <= 5; v += 0.5) out.push(v); return out; }

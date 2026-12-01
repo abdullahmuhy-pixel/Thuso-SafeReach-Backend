@@ -147,6 +147,7 @@ function searchForm(q, opts) {
     e.preventDefault();
     const d = formData(form);
     const query = Object.fromEntries(Object.entries(d).filter(([, val]) => val !== ''));
+    if (q.placeId && query.destination === q.destination) query.placeId = q.placeId;
     store.set('lastHotelSearch', query);
     go('stays/hotels', query);
   });
@@ -209,7 +210,9 @@ async function hotelSearchPage(view, route, opts, ctx) {
     const nights = Math.round((Date.parse(r.query.checkOut) - Date.parse(r.query.checkIn)) / 86400000);
     results.replaceChildren(
       r.sandbox ? h('div.notice', h('b', 'Test prices. '), 'The hotel price service is in test mode, so these prices are examples.') : null,
-      h('p.small.muted', `${r.hotels.length} hotel${r.hotels.length === 1 ? '' : 's'} in ${r.place ? r.place.name : r.query.destination}, cheapest first.`),
+      h('p.small.muted', `${r.hotels.length} hotel${r.hotels.length === 1 ? '' : 's'} in ${r.place ? [r.place.name, r.place.address].filter(Boolean).join(', ') : r.query.destination}, cheapest first.`),
+      r.alternatives && r.alternatives.length ? h('p.small', 'Not the right place? ', r.alternatives.map((a, i) => [i ? ' · ' : '',
+        h('a', { href: '#/stays/hotels?' + new URLSearchParams({ ...q, placeId: a.placeId }) }, [a.name, a.address].filter(Boolean).join(', '))])) : null,
       r.hotels.length ? h('div.grid', r.hotels.map(x => hotelCard(x, r.query, nights)))
         : h('div.card', empty('bed', 'No hotels with rooms for these dates. Try other dates, or ask an agent.', h('a.btn', { href: '#/stays/hotels?ask=1' }, 'Ask an agent'))));
   } catch (e) {

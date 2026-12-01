@@ -185,8 +185,13 @@ function validateSearch(q, today, { currency: defaultCurrency = 'ZAR', nationali
   if (!CURRENCIES.includes(currency)) return fail(`currency must be one of ${CURRENCIES.join(', ')}`);
   const nationality = (b.nationality || defaultNationality).toUpperCase();
   if (!/^[A-Z]{2}$/.test(nationality)) return fail('nationality must be a two-letter country code');
+  let placeId = null;
+  if (b.placeId) {
+    if (!(typeof b.placeId === 'string' && /^[A-Za-z0-9_-]{4,200}$/.test(b.placeId))) return fail('placeId is not valid');
+    placeId = b.placeId;
+  }
   const x = v.hotel;
-  return { ok: true, query: { destination: x.destination, checkIn: x.checkIn, checkOut: x.checkOut, rooms: x.rooms, adults: x.adults, children: x.children, minStars: x.minStars, currency, nationality } };
+  return { ok: true, query: { destination: x.destination, placeId, checkIn: x.checkIn, checkOut: x.checkOut, rooms: x.rooms, adults: x.adults, children: x.children, minStars: x.minStars, currency, nationality } };
 }
 
 // The whole request body -> what gets stored.

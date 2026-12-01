@@ -49,7 +49,7 @@ ok(cal.status === 200 || cal.status === 503, 'cheapest-days calendar answers',
 const hs = await call('GET', `/stays/hotels/search?destination=Lagos&checkIn=${inDays(30)}&checkOut=${inDays(33)}&adults=2&currency=NGN`);
 if (hs.status === 200) {
   const c = hs.body.hotels[0];
-  ok(Array.isArray(hs.body.hotels), 'live hotel prices', `${hs.body.hotels.length} hotels in ${hs.body.place && hs.body.place.name} from ${hs.body.source}${hs.body.sandbox ? ' (test key)' : ''}; cheapest ${c ? `${c.name} ${c.price.amount} ${c.price.currency}, ${c.stars || '?'} stars, photo ${c.photo ? 'yes' : 'no'}` : 'none'}`);
+  ok(Array.isArray(hs.body.hotels), 'live hotel prices', `${hs.body.hotels.length} hotels in ${hs.body.place && hs.body.place.name} (${hs.body.place && hs.body.place.address}) from ${hs.body.source}${hs.body.sandbox ? ' (test key)' : ''}; also matched: ${(hs.body.alternatives || []).map(a => `${a.name}, ${a.address}`).join(' | ') || 'none'}; cheapest ${c ? `${c.name} ${c.price.amount} ${c.price.currency}, ${c.stars || '?'} stars, photo ${c.photo ? 'yes' : 'no'}` : 'none'}`);
 } else {
   ok(hs.status === 503, 'hotel search answers (prices not connected)', `${hs.status} ${hs.body && hs.body.error}`);
 }

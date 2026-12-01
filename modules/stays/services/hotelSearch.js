@@ -24,7 +24,7 @@ async function searchHotels(q, now = Date.now()) {
   const hit = cache.get(key);
   if (hit && now - hit.at < TTL_MS) return { ...hit.result, cached: true };
   const out = await p.search(q);
-  const result = { source: p.name, sandbox: !!p.sandbox, place: out.place, hotels: out.hotels, searchedAt: new Date(now).toISOString(), cached: false };
+  const result = { source: p.name, sandbox: !!p.sandbox, place: out.place, alternatives: out.alternatives || [], hotels: out.hotels, searchedAt: new Date(now).toISOString(), cached: false };
   if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
   cache.set(key, { at: now, result });
   return result;
