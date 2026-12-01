@@ -13,6 +13,7 @@ const ALL = [
   require('./appointments'),
   require('./agency'),
   require('./stays'),
+  require('./reminders'),
 ];
 
 function enabledModules(env = process.env) {

@@ -59,7 +59,7 @@ describe('GET /api/platform', () => {
     const r = await app.api('GET', '/api/platform');
     assert.equal(r.status, 200);
     assert.equal(r.body.brand.name, 'Boardright');
-    assert.deepEqual(r.body.modules.map(m => m.id), ['accounts', 'safety', 'flights', 'appointments', 'agency', 'stays']);
+    assert.deepEqual(r.body.modules.map(m => m.id), ['accounts', 'safety', 'flights', 'appointments', 'agency', 'stays', 'reminders']);
     assert.ok(r.body.version);
     assert.equal(r.body.modules[0].mounts, undefined); // internals stay private
   });

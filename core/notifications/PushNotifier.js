@@ -4,16 +4,7 @@
 // admin turned notifications on. If nobody can be reached the dispatcher
 // falls back to the other channel.
 const NotificationService = require('./NotificationService');
-const UserRepository = require('../../modules/accounts/repositories/UserRepository');
-const { notifyUsers } = require('../push/notify');
-
-async function staffFor(branchId) {
-  const [coordinators, admins] = await Promise.all([
-    UserRepository.list({ role: 'coordinator', branchId: branchId || undefined }),
-    UserRepository.list({ role: 'admin' }),
-  ]);
-  return [...coordinators, ...admins].filter(u => u.active !== false).map(u => String(u._id));
-}
+const { notifyUsers, staffFor } = require('../push/notify');
 
 function text(alert) {
   if (alert.type === 'checkin') return { title: 'Missed check-in', body: 'A traveller did not confirm a check-in in time. Open the desk to follow up.' };

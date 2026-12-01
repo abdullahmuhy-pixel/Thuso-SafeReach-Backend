@@ -54,6 +54,22 @@ async function notifyUsers(userIds, msg, { app = 'app', urgency = 'normal' } = {
   }
 }
 
+// Staff devices (the desk): coordinators of the branch (or with no branch)
+// and every admin. Loaded lazily: accounts is a module, push is core.
+async function staffFor(branchId, { adminsOnly = false } = {}) {
+  const UserRepository = require('../../modules/accounts/repositories/UserRepository');
+  const [coordinators, admins] = await Promise.all([
+    adminsOnly ? [] : UserRepository.list({ role: 'coordinator', branchId: branchId || undefined }),
+    UserRepository.list({ role: 'admin' }),
+  ]);
+  return [...coordinators, ...admins].filter(u => u.active !== false).map(u => String(u._id));
+}
+async function notifyStaff(branchId, msg, { urgency = 'normal', adminsOnly = false } = {}) {
+  try { return await notifyUsers(await staffFor(branchId, { adminsOnly }), { url: '/app/desk.html', ...msg }, { app: 'desk', urgency }); }
+  catch (e) { console.warn(`[push] staff notify failed: ${e.message}`); return 0; }
+}
+const notifyStaffLater = (branchId, msg, opts) => { notifyStaff(branchId, msg, opts).catch(() => {}); };
+
 // Fire and forget, for use inside request handlers.
 const notifyLater = (userIds, msg, opts) => { notifyUsers(userIds, msg, opts).catch(() => {}); };
 
@@ -64,4 +80,4 @@ const quoteMessage = q => ({
 });
 const statusMessage = (what, label, url, tag) => ({ title: `${what}: ${label || 'updated'}`, body: 'Open the app to see the details.', url, tag });
 
-module.exports = { notifyUsers, notifyLater, deliver, message, setSender, quoteMessage, statusMessage };
+module.exports = { notifyUsers, notifyLater, notifyStaff, notifyStaffLater, staffFor, deliver, message, setSender, quoteMessage, statusMessage };

@@ -8,7 +8,7 @@ const express = require('express');
 const { authenticate, requireRole } = require('../../../core/middleware/auth');
 const { validateParams } = require('../../../core/middleware/validators');
 const { publish } = require('../../../core/events');
-const { notifyLater, statusMessage } = require('../../../core/push/notify');
+const { notifyLater, notifyStaffLater, statusMessage } = require('../../../core/push/notify');
 const autoQuote = require('../../agency/services/autoQuote');
 const { scopeFor, canAccess } = require('../../safety/services/BranchScope');
 const ServiceRequestRepository = require('../repositories/ServiceRequestRepository');
@@ -52,6 +52,7 @@ router.post('/requests', authenticate, async (req, res) => {
   const quote = await autoQuote.forService(r, req.user, byId(r.serviceId));
   if (quote) r = await ServiceRequestRepository.update(r._id, { quoteId: quote._id }, { at: new Date(), status: 'new', note: `Quote ${quote.number} sent automatically`, by: 'app' });
   publish('service_request', { id: r._id, branchId: r.ngoBranch });
+  if (!quote) notifyStaffLater(r.ngoBranch, { title: 'New request needs your price', body: `${byId(r.serviceId).name}. Set a fee for this service to quote it automatically.`, tag: `request-${r._id}` });
   res.status(201).json({ request: withClient(travellerView(r), who.client), quote: quote ? { _id: quote._id, number: quote.number, totalCents: quote.totalCents, currency: quote.currency, validUntil: quote.validUntil } : null });
 });
 

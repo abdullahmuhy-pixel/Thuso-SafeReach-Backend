@@ -5,7 +5,7 @@
 // Staff desk: GET /desk/requests, GET/PATCH /desk/requests/:id,
 //             POST /desk/requests/:id/quote   (creates and sends an agency quote)
 const express = require('express');
-const { notifyLater, quoteMessage, statusMessage } = require('../../../core/push/notify');
+const { notifyLater, notifyStaffLater, quoteMessage, statusMessage } = require('../../../core/push/notify');
 const autoQuote = require('../../agency/services/autoQuote');
 const { priceFor } = require('../services/hotelSearch');
 const { authenticate, requireRole } = require('../../../core/middleware/auth');
@@ -91,6 +91,7 @@ router.post('/requests', authenticate, async (req, res) => {
   const quote = await autoQuote.forHotel(r, req.user, priceFor, brand().country);
   if (quote) r = await StayRequestRepository.update(r._id, { quoteId: quote._id, status: 'quoted' }, { at: new Date(), status: 'quoted', note: `Quote ${quote.number} sent automatically`, by: 'app' });
   publish('stay_request', { id: r._id, branchId: r.ngoBranch });
+  if (!quote) notifyStaffLater(r.ngoBranch, { title: `New ${r.kind === 'car' ? 'car hire' : 'hotel'} request needs your price`, body: r.summary || '', tag: `stay-${r._id}` });
   res.status(201).json({ request: await travellerOut(r, who.client) });
 });
 
