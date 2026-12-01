@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let seq = 1;
 const oid = () => (seq++).toString(16).padStart(24, '0'); // always a valid 24-char hex ObjectId
 
-const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], stayRequests: [], documents: [], documentBlobs: {}, documentFolders: [], agencyClients: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, pushSubs: [], agencyPlans: [], agencySubs: [], failNext: new Set() };
+const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], stayRequests: [], documents: [], documentBlobs: {}, documentFolders: [], agencyClients: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, pushSubs: [], agencyPlans: [], agencySubs: [], fees: [], failNext: new Set() };
 
 // Lets a test make one repository method throw once, to prove the API
 // survives an unexpected failure instead of crashing.
@@ -158,6 +158,13 @@ const SubscriptionRepository = {
   },
   async listPaid() { return clone(state.agencySubs.filter(s => s.status === 'active')); },
   async deleteByUser(userId) { state.agencySubs = state.agencySubs.filter(s => s.userId !== String(userId)); },
+};
+
+const FeeRepository = {
+  async list() { return clone(state.fees); },
+  async find(key) { const f = state.fees.find(x => x.key === key); return f ? clone(f) : null; },
+  async set(key, fields) { let f = state.fees.find(x => x.key === key); if (!f) { f = { _id: oid(), key }; state.fees.push(f); } Object.assign(f, clone(fields)); return clone(f); },
+  async remove(key) { state.fees = state.fees.filter(x => x.key !== key); },
 };
 
 const PushSubscriptionRepository = {
@@ -432,6 +439,7 @@ function reset() {
   state.pushSubs = [];
   state.agencyPlans = [];
   state.agencySubs = [];
+  state.fees = [];
   state.counters = {};
   state.failNext.clear();
 }
@@ -464,10 +472,11 @@ function installAll() {
   replaceModule(projectFile('modules/stays/repositories/StayRequestRepository'), StayRequestRepository);
   replaceModule(projectFile('core/push/PushSubscriptionRepository'), PushSubscriptionRepository);
   replaceModule(projectFile('modules/agency/repositories/SubscriptionRepository'), SubscriptionRepository);
+  replaceModule(projectFile('modules/agency/repositories/FeeRepository'), FeeRepository);
   replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
   // 127.0.0.1; they are a library concern, not something we are testing here.
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());
 }
 
-module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyClientRepository, AgencyRepository, StayRequestRepository, PushSubscriptionRepository, SubscriptionRepository, ROOT };
+module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyClientRepository, AgencyRepository, StayRequestRepository, PushSubscriptionRepository, SubscriptionRepository, FeeRepository, ROOT };

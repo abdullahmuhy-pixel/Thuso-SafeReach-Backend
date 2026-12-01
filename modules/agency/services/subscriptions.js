@@ -10,6 +10,7 @@ const rules = require('./plans');
 const { validateQuote } = require('./rules');
 const { brand } = require('../../../core/config/brand');
 const { notifyLater, quoteMessage } = require('../../../core/push/notify');
+const { customerForUser } = require('./customers');
 
 const today = () => new Date().toISOString().slice(0, 10);
 const isAgency = u => u && u.role === 'member' && u.accountType === 'agency';
@@ -51,16 +52,7 @@ async function overview(user) {
   };
 }
 
-// The agency's own customer record, where its plan invoices go.
-async function billingCustomer(user) {
-  let mine = await AgencyRepository.customersForUser(user._id);
-  if (!mine.length && user.phoneNumber) {
-    await AgencyRepository.linkUnlinkedByPhone(user.phoneNumber, user._id);
-    mine = await AgencyRepository.customersForUser(user._id);
-  }
-  if (mine.length) return mine[0];
-  return AgencyRepository.createCustomer({ fullName: user.agencyName || user.fullName, phoneNumber: user.phoneNumber || null, userId: user._id, ngoBranch: null });
-}
+const billingCustomer = user => customerForUser(user);
 
 async function cancelPending(sub) {
   if (!sub || !sub.pending || !sub.pending.quoteId) return;

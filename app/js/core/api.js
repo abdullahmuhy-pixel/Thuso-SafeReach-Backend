@@ -83,6 +83,7 @@ export async function getBlob(path) {
 export const get = (p, o) => request(p, o);
 export const post = (p, body, o) => request(p, { ...o, method: 'POST', body });
 export const patch = (p, body, o) => request(p, { ...o, method: 'PATCH', body });
+export const put = (p, body, o) => request(p, { ...o, method: 'PUT', body });
 export const del = (p, o) => request(p, { ...o, method: 'DELETE' });
 
 // ── Offline queue ──────────────────────────────────────────────────────────

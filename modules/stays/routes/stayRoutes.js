@@ -6,6 +6,8 @@
 //             POST /desk/requests/:id/quote   (creates and sends an agency quote)
 const express = require('express');
 const { notifyLater, quoteMessage, statusMessage } = require('../../../core/push/notify');
+const autoQuote = require('../../agency/services/autoQuote');
+const { priceFor } = require('../services/hotelSearch');
 const { authenticate, requireRole } = require('../../../core/middleware/auth');
 const { validateParams } = require('../../../core/middleware/validators');
 const { publish } = require('../../../core/events');
@@ -80,10 +82,14 @@ router.post('/requests', authenticate, async (req, res) => {
     return res.status(409).json({ error: `You can have up to ${max} open hotel and car hire requests` });
   }
   const now = new Date();
-  const r = await StayRequestRepository.create({
+  let r = await StayRequestRepository.create({
     ...v.request, userId: req.user._id, clientId: who.clientId, ngoBranch: req.user.ngoBranch || null, consentAt: now,
     history: [{ at: now, status: 'new', note: null, by: 'traveller' }],
   });
+  // A hotel picked from live prices gets its quote straight away, at the
+  // price the supplier gives now.
+  const quote = await autoQuote.forHotel(r, req.user, priceFor, brand().country);
+  if (quote) r = await StayRequestRepository.update(r._id, { quoteId: quote._id, status: 'quoted' }, { at: new Date(), status: 'quoted', note: `Quote ${quote.number} sent automatically`, by: 'app' });
   publish('stay_request', { id: r._id, branchId: r.ngoBranch });
   res.status(201).json({ request: await travellerOut(r, who.client) });
 });

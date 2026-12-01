@@ -232,7 +232,11 @@ function requestForm(s, client = null) {
       preferredFrom: d.preferredFrom || null, preferredTo: d.preferredTo || null, notes: d.notes || null };
     if (client) body.clientId = client._id;
     if (s.restricted) body.acknowledgedRestrictions = d.acknowledgedRestrictions === true;
-    try { await post('/appointments/requests', body); toast('Request sent'); go('appointments/requests'); }
+    try {
+      const sent = await post('/appointments/requests', body);
+      if (sent.quote) { toast('Request sent. Your quote is ready: pay it and we start.'); go('trips/quotes'); }
+      else { toast('Request sent'); go('appointments/requests'); }
+    }
     catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
   });
   card.append(form);
@@ -246,7 +250,7 @@ function requestCard(r, ctx) {
     r.clientName ? h('p', { style: 'margin:6px 0 0' }, h('span.small.muted', 'For '), h('a', { href: '#/appointments/client/' + r.clientId }, r.clientName)) : null,
     h('p.small.muted', [r.location, r.preferredFrom || r.preferredTo ? `between ${r.preferredFrom || 'now'} and ${r.preferredTo || 'any time'}` : null, 'sent ' + relTime(r.createdAt)].filter(Boolean).join(' · ')),
     a ? h('div.notice.info', h('b', 'Your appointment: '), `${longDate(a.date)}${a.time ? ' at ' + a.time : ''}, ${a.place}`, a.reference ? ` (reference ${a.reference})` : '') : null,
-    r.history.length > 1 ? h('ul.list', r.history.slice().reverse().filter(x => x.by === 'agent').slice(0, 4).map(x =>
+    r.history.length > 1 ? h('ul.list', r.history.slice().reverse().filter(x => x.by === 'agent' || x.by === 'app').slice(0, 4).map(x =>
       h('li', h('div', h('b.small', relTime(x.at)), x.note ? h('div.small', x.note) : h('div.small.muted', 'Status changed'))))) : null,
     h('div.row', { style: 'margin-top:10px' },
       r.quoteId ? h('a.btn.sm.secondary', { href: '#/trips/quotes' }, 'View quote') : null,

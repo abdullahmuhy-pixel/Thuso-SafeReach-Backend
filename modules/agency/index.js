@@ -5,6 +5,7 @@ const paymentRoutes = require('./routes/paymentRoutes');
 const travellerRoutes = require('./routes/travellerRoutes');
 const staffRoutes = require('./routes/staffRoutes');
 const planRoutes = require('./routes/planRoutes');
+const feeRoutes = require('./routes/feeRoutes');
 const SubscriptionRepository = require('./repositories/SubscriptionRepository');
 const subscriptions = require('./services/subscriptions');
 
@@ -20,6 +21,7 @@ module.exports = {
     ['/api/agency/my', travellerRoutes],
     ['/api/agency/plan', planRoutes.agency],   // before the staff router, which is staff-only
     ['/api/agency/plans', planRoutes.admin],
+    ['/api/agency/fees', feeRoutes],
     ['/api/agency', staffRoutes],
   ],
   async erase(userId) { await AgencyRepository.unlinkUser(userId); await SubscriptionRepository.deleteByUser(userId); },

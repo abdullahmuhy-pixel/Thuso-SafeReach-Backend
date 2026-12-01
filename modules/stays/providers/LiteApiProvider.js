@@ -102,6 +102,20 @@ class LiteApiProvider {
     }).filter(hh => !q.minStars || hh.stars === null || hh.stars >= q.minStars);
     return { place, alternatives, hotels };
   }
+
+  // Today's price for one hotel and stay, checked on the server before a
+  // quote is made (the price a traveller sends is never trusted).
+  // q: { hotelId, checkIn, checkOut, rooms, adults, children, currency, nationality }
+  async rateFor(q) {
+    const body = {
+      hotelIds: [q.hotelId], checkin: q.checkIn, checkout: q.checkOut, occupancies: occupancies(q),
+      currency: q.currency, guestNationality: q.nationality, maxRatesPerHotel: 1, timeout: 8,
+    };
+    if (this.margin !== null) body.margin = this.margin;
+    const r = await this.call('/hotels/rates', { method: 'POST', body });
+    const row = (r.data || []).find(h => h.hotelId === q.hotelId) || (r.data || [])[0];
+    return row ? cheapestOffer(row) : null;
+  }
 }
 
 // Spread the guests over the rooms: every room gets at least one adult.

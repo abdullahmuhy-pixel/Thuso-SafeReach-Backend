@@ -9,6 +9,7 @@ const { authenticate, requireRole } = require('../../../core/middleware/auth');
 const { validateParams } = require('../../../core/middleware/validators');
 const { publish } = require('../../../core/events');
 const { notifyLater, statusMessage } = require('../../../core/push/notify');
+const autoQuote = require('../../agency/services/autoQuote');
 const { scopeFor, canAccess } = require('../../safety/services/BranchScope');
 const ServiceRequestRepository = require('../repositories/ServiceRequestRepository');
 const { COUNTRIES, CATEGORIES, publicServices, byId } = require('../services/serviceCatalog');
@@ -43,12 +44,15 @@ router.post('/requests', authenticate, async (req, res) => {
     return res.status(409).json({ error: `You can have up to ${max} open booking requests` });
   }
   const now = new Date();
-  const r = await ServiceRequestRepository.create({
+  let r = await ServiceRequestRepository.create({
     ...v.request, userId: req.user._id, clientId: who.clientId, ngoBranch: req.user.ngoBranch || null, consentAt: now,
     history: [{ at: now, status: 'new', note: null, by: 'traveller' }],
   });
+  // With a fee set for this service, the quote goes out straight away.
+  const quote = await autoQuote.forService(r, req.user, byId(r.serviceId));
+  if (quote) r = await ServiceRequestRepository.update(r._id, { quoteId: quote._id }, { at: new Date(), status: 'new', note: `Quote ${quote.number} sent automatically`, by: 'app' });
   publish('service_request', { id: r._id, branchId: r.ngoBranch });
-  res.status(201).json({ request: withClient(travellerView(r), who.client) });
+  res.status(201).json({ request: withClient(travellerView(r), who.client), quote: quote ? { _id: quote._id, number: quote.number, totalCents: quote.totalCents, currency: quote.currency, validUntil: quote.validUntil } : null });
 });
 
 // Agency requests show which client each one is for.

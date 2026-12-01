@@ -51,6 +51,7 @@ const Quote = mongoose.model('Quote', new Schema({
   createdBy: id('User'),
   // Set on agency plan invoices: { userId, kind, planCode, periodStart, periodEnd }
   subscription: { type: Schema.Types.Mixed, default: null },
+  auto: { type: Boolean, default: false }, // made by the app, not an agent
 }, { timestamps: true }));
 
 const paymentSchema = new Schema({

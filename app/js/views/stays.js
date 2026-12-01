@@ -186,12 +186,14 @@ function bookSheet(x, q, nights) {
       const d = formData(form);
       if (!d.consent) { err.textContent = 'Please tick the box to agree to how we handle your request.'; err.classList.remove('hidden'); return; }
       try {
-        await post('/stays/requests', {
+        const sent = await post('/stays/requests', {
           kind: 'hotel', consent: true, destination: q.destination, checkIn: q.checkIn, checkOut: q.checkOut,
           rooms: q.rooms, adults: q.adults, children: q.children, minStars: q.minStars || null, notes: d.notes || null,
           offer: { provider: 'liteapi', hotelId: x.id, name: x.name.slice(0, 160), amount: x.price.amount, currency: x.price.currency, room: x.room ? x.room.slice(0, 160) : null, board: x.board ? x.board.slice(0, 160) : null, refundable: !!x.refundable },
         });
-        close(); toast('Sent. An agent will confirm the price and send you a quote.'); go('stays/hotels/requests');
+        close();
+        if (sent.request && sent.request.quote) { toast('Your quote is ready. Accept it and pay to book.'); go('trips/quotes'); }
+        else { toast('Sent. We will confirm the price and send you a quote.'); go('stays/hotels/requests'); }
       } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
     });
     return form;

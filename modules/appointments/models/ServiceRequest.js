@@ -7,7 +7,7 @@ const historySchema = new mongoose.Schema({
   at: { type: Date, required: true },
   status: { type: String, required: true },
   note: { type: String, default: null },
-  by: { type: String, enum: ['traveller', 'agent'], required: true },
+  by: { type: String, enum: ['traveller', 'agent', 'app'], required: true }, // app: done automatically
 }, { _id: false });
 
 const serviceRequestSchema = new mongoose.Schema({

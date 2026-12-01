@@ -30,4 +30,14 @@ async function searchHotels(q, now = Date.now()) {
   return result;
 }
 
-module.exports = { searchHotels, getProvider, setProvider };
+// The live price of one offer, for an automatic quote. null when no supplier
+// is set or the hotel no longer has a room for these dates.
+async function priceFor(request, nationality) {
+  const p = getProvider();
+  if (!p || typeof p.rateFor !== 'function' || !request.offer || !request.hotel) return null;
+  const h = request.hotel;
+  return p.rateFor({ hotelId: request.offer.hotelId, checkIn: h.checkIn, checkOut: h.checkOut, rooms: h.rooms || 1, adults: h.adults || 1,
+    children: h.children || 0, currency: request.offer.currency, nationality });
+}
+
+module.exports = { searchHotels, getProvider, setProvider, priceFor };

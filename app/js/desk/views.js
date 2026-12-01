@@ -1,6 +1,6 @@
 // Agency desk screens. Lists render as tables on wide screens and as stacked
 // rows on phones (see .rows in app.css).
-import { get, post, patch, session } from '../core/api.js';
+import { get, post, patch, put, session } from '../core/api.js';
 import { store } from '../core/store.js';
 import { pushControl, disablePush } from '../core/push.js';
 import { h, icon, sheet, toast, empty, errorBox, formData, relTime, confirmSheet } from '../core/ui.js';
@@ -243,6 +243,26 @@ async function plans(view, route, ctx) {
     h('p.small.muted', { style: 'margin-top:12px' }, 'Plan invoices are quotes. When an agency pays by bank transfer, record the payment on its booking in Bookings and the plan switches on.'));
 }
 
+// ── Service fees (admins) ───────────────────────────────────────────────────
+// With a fee set, a traveller's request for booking help gets its quote
+// straight away and can be paid without waiting for anyone.
+async function fees(view, route, ctx) {
+  if (!ctx.isAdmin) { view.append(errorBox('Only admins can set fees.')); return; }
+  const r = await get('/agency/fees');
+  const row = s => {
+    const amt = h('input', { inputmode: 'decimal', placeholder: 'No fee', value: s.fee ? (s.fee.cents / 100).toFixed(2) : '', 'aria-label': `Fee for ${s.name}`, style: 'max-width:120px' });
+    const cur = h('select', { 'aria-label': 'Currency', style: 'width:auto' }, r.currencies.map(c => h('option', { value: c, selected: c === (s.fee ? s.fee.currency : r.currency) }, c)));
+    const save = h('button.btn.sm.secondary', { onclick: async () => {
+      try { await put(`/agency/fees/service/${s.id}`, { amount: amt.value.trim() || null, currency: cur.value }); toast(amt.value.trim() ? 'Fee saved: quotes now go out automatically' : 'Fee removed: requests wait for you'); }
+      catch (ex) { toast(ex.message); }
+    } }, 'Save');
+    return h('tr', td('Service', h('b', s.name), h('div.small.muted', s.countryName)), td('Your fee', h('div.row', { style: 'gap:6px' }, cur, amt)), td('', save));
+  };
+  view.append(head('Service fees', 'Your fee for helping book each appointment. With a fee set, the traveller gets the quote at once and can pay straight away.'),
+    table(['Service', 'Your fee', ''], r.services.map(row)),
+    h('p.small.muted', { style: 'margin-top:12px' }, 'Official government fees are never included: travellers pay those on the official portal. Live-priced hotels are quoted automatically at the supplier price.'));
+}
+
 // ── Branches (admins) ───────────────────────────────────────────────────────
 async function branches(view, route, ctx) {
   if (!ctx.isAdmin) { view.append(errorBox('Only admins can manage branches.')); return; }
@@ -342,6 +362,7 @@ async function more(view, route, ctx) {
     ctx.isAdmin ? ['#/staff', 'key', 'Staff and accounts'] : null,
     ctx.isAdmin ? ['#/branches', 'building', 'Branches'] : null,
     ctx.isAdmin && ctx.modules.includes('agency') ? ['#/plans', 'wallet', 'Agency plans'] : null,
+    ctx.isAdmin && ctx.modules.includes('agency') ? ['#/fees', 'quote', 'Service fees'] : null,
     ['#/account', 'user', 'My account'],
   ].filter(Boolean);
   view.append(head('More'), h('div.grid.two', items.map(([href, ic, label]) => h('a.card.link.tool', { href }, h('span.tool-icon', icon(ic)), h('div', h('h3', { style: 'margin:10px 0 0' }, label))))));
@@ -362,6 +383,7 @@ export const ROUTES = {
   staff: { title: 'Staff', render: staff },
   branches: { title: 'Branches', render: branches },
   plans: { title: 'Agency plans', render: plans },
+  fees: { title: 'Service fees', render: fees },
   account: { title: 'My account', render: account },
   more: { title: 'More', render: more },
 };

@@ -150,7 +150,7 @@ async function detail(view, route, ctx) {
             r.status === 'quoted' || r.status === 'booked' ? h('button.btn.sm.ghost', { onclick: () => send({ status: 'in_progress' }) }, 'Back to in progress') : null,
             !r.agent && isOpen ? h('button.btn.sm.secondary', { onclick: () => send({ assignToMe: true }) }, 'Assign to me') : null)),
         h('div.card', h('h3', 'History'), h('ul.list', r.history.slice().reverse().map(x => h('li',
-          h('div', h('b.small', `${STATUS[x.status] ? STATUS[x.status][1] : x.status} · ${x.by === 'agent' ? 'agent' : 'traveller'}`), h('div.small.muted', relTime(x.at)), x.note ? h('div.small', x.note) : null)))),
+          h('div', h('b.small', `${STATUS[x.status] ? STATUS[x.status][1] : x.status} · ${x.by === 'agent' ? 'agent' : x.by === 'app' ? 'automatic' : 'traveller'}`), h('div.small.muted', relTime(x.at)), x.note ? h('div.small', x.note) : null)))),
           isOpen ? noteForm : null)),
       h('div',
         quoteCard,

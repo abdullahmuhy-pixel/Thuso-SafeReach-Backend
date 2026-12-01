@@ -174,7 +174,7 @@ async function request(view, route, ctx) {
           null),
         documentsCard(r._id),
         h('div.card', h('h3', 'History'), h('ul.list', r.history.slice().reverse().map(x => h('li',
-          h('div', h('b.small', `${STATUS[x.status] ? STATUS[x.status][1] : x.status} · ${x.by === 'agent' ? 'agent' : 'traveller'}`), h('div.small.muted', relTime(x.at)), x.note ? h('div.small', x.note) : null)))),
+          h('div', h('b.small', `${STATUS[x.status] ? STATUS[x.status][1] : x.status} · ${x.by === 'agent' ? 'agent' : x.by === 'app' ? 'automatic' : 'traveller'}`), h('div.small.muted', relTime(x.at)), x.note ? h('div.small', x.note) : null)))),
         !['completed', 'cancelled', 'closed'].includes(r.status) ? noteForm : null)),
       h('div',
         canBook ? h('div.card', h('h3', { style: 'margin-top:0' }, 'Appointment'), bookForm)
