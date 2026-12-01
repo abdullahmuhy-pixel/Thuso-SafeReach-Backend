@@ -168,6 +168,20 @@ booking request in checklist order with numbered download names (`01 Valid
 passport.jpg`), and accept each one or ask for a new copy with a reason.
 Rules: `modules/appointments/services/documents.js`.
 
+### Individual and agency accounts
+
+At sign-up (and later in Profile) a traveller chooses **Just me** or **An
+agency or business**. An agency account (a travel agent, school, employer or
+visa consultant) keeps a client list under Appointments, Clients. Each client
+has their own document folder per service and their own booking requests; on
+any service page the agency picks "Who is this for?". Clients are only added
+after the agency confirms the person's permission to share their details and
+documents. One agency never sees another's clients. Agencies may have 200
+open requests and 50 slot watches (individuals 5 and 3). On the desk, agency
+requests show the client as the applicant and the agency as the contact.
+Removing a client deletes their documents; deleting the agency account
+deletes its clients too.
+
 Countries: Spain (alerts and booking help); Nigeria (passport in Nigeria and
 abroad, police certificate, driver's licence, NIN, UK visa biometrics, US
 visa interview); South Africa (Smart ID and passport at Home Affairs, DIRCO

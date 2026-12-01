@@ -405,3 +405,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
 .issue.warning { color: var(--warn); }
 .issue.info { color: var(--text-2); }
 .linkish { display: inline-flex; gap: 6px; align-items: center; background: none; border: 0; padding: 0; color: var(--brand-strong); font: inherit; font-weight: 600; cursor: pointer; text-align: left; word-break: break-all; }
+
+/* Choice cards (account type) */
+.choices { border: 0; padding: 0; margin: 0 0 14px; display: grid; gap: 10px; }
+.choices legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+.choice { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px; cursor: pointer; }
+.choice input[type=radio] { width: 20px; height: 20px; min-height: 0; flex: none; margin: 2px 0 0; padding: 0; accent-color: var(--brand); }
+.choice > span { display: grid; gap: 2px; }
+.choice:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }

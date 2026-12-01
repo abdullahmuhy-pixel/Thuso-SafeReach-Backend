@@ -9,6 +9,39 @@ export function setThemeHandler(fn) { themeHandler = fn; }
 
 const PASSWORD_RULE = 'At least 8 characters with a capital letter, a number and one of @ $ ! % * ? &';
 
+// Individual or agency: two choice cards, plus the agency name for agencies.
+function accountTypeChoice(current, agencyName = '') {
+  const nameField = h('label.field' + (current === 'agency' ? '' : '.hidden'), 'Agency or business name',
+    h('input', { name: 'agencyName', autocomplete: 'organization', maxlength: 100, value: agencyName, placeholder: 'e.g. Kemi Travel & Visas' }));
+  const option = (value, title, text) => h('label.choice',
+    h('input', { type: 'radio', name: 'accountType', value, checked: current === value, onchange: () => nameField.classList.toggle('hidden', value !== 'agency') }),
+    h('span', h('b', title), h('span.small.muted', text)));
+  return h('fieldset.choices', h('legend', 'Who is this account for?'),
+    option('individual', 'Just me', 'Book flights and appointments for yourself and keep safe on your trips.'),
+    option('agency', 'An agency or business', 'Help several people: keep a client list, their documents and their bookings.'),
+    nameField);
+}
+
+function changeAccountType(user) {
+  sheet('Account type', close => {
+    const err = h('div.notice.danger.hidden');
+    const form = h('form.form', { novalidate: true }, err, accountTypeChoice(user.accountType || 'individual', user.agencyName || ''),
+      h('p.small.muted', 'Switching back to Just me keeps your clients; they come back if you switch to agency again.'),
+      h('button.btn.block', { type: 'submit' }, 'Save'));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const d = formData(form);
+      try {
+        const r = await patch('/auth/account', d.accountType === 'agency' ? d : { accountType: 'individual' });
+        session.set(session.token, r.user);
+        close();
+        toast(r.user.accountType === 'agency' ? 'You are using an agency account' : 'You are using a personal account');
+      } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+    });
+    return form;
+  });
+}
+
 // ── Sign-in sheet, usable from any view ─────────────────────────────────────
 export function openAuth(mode = 'signin', onDone) {
   sheet(mode === 'signin' ? 'Sign in' : 'Create your account', close => {
@@ -16,7 +49,8 @@ export function openAuth(mode = 'signin', onDone) {
     const fail = e => { err.textContent = e.message; err.classList.remove('hidden'); };
     const form = h('form.form', { novalidate: true },
       err,
-      mode === 'register' ? h('label.field', 'Full name', h('input', { name: 'fullName', autocomplete: 'name', required: true })) : null,
+      mode === 'register' ? accountTypeChoice('individual') : null,
+      mode === 'register' ? h('label.field', 'Your full name', h('input', { name: 'fullName', autocomplete: 'name', required: true })) : null,
       h('label.field', 'Mobile number', h('input', { name: 'phoneNumber', type: 'tel', autocomplete: 'tel', placeholder: '+27821234567', required: true })),
       h('label.field', 'Password', h('input', { name: 'password', type: 'password', autocomplete: mode === 'signin' ? 'current-password' : 'new-password', required: true })),
       mode === 'register' ? h('p.small.muted', PASSWORD_RULE) : null,
@@ -27,6 +61,7 @@ export function openAuth(mode = 'signin', onDone) {
       e.preventDefault();
       const d = formData(form);
       d.phoneNumber = d.phoneNumber.replace(/[\s-]/g, '');
+      if (d.accountType !== 'agency') delete d.agencyName;
       const btn = form.querySelector('button[type=submit]');
       btn.disabled = true;
       try {
@@ -104,6 +139,9 @@ export async function render(view, route, ctx) {
   const account = user
     ? h('div.card',
       h('div.row', h('span.brand-mark', (user.fullName || '?')[0]), h('div', h('b', user.fullName), h('div.small.muted', user.phoneNumber))),
+      user.role === 'member' ? h('div.row.between', { style: 'margin-top:14px;gap:8px' },
+        h('div', h('div.small.muted', 'Account type'), h('b', user.accountType === 'agency' ? `Agency: ${user.agencyName}` : 'Just me')),
+        h('button.btn.sm.ghost', { onclick: () => changeAccountType(user) }, 'Change')) : null,
       h('div.row', { style: 'margin-top:14px' },
         h('button.btn.secondary', { onclick: changePassword }, 'Change password'),
         h('button.btn.secondary', { onclick: async () => { if (await confirmSheet('Sign out', 'Sign out on this device?', 'Sign out')) { session.clear(); toast('Signed out'); } } },

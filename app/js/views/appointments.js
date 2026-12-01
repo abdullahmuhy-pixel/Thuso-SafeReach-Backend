@@ -5,7 +5,7 @@
 //   #/appointments/requests        my booking requests
 //   #/appointments/watches | new   slot alerts
 import { get, post, patch, del, session } from '../core/api.js';
-import { h, icon, toast, empty, skeleton, errorBox, formData, confirmSheet, relTime, isoToday } from '../core/ui.js';
+import { h, icon, toast, empty, skeleton, errorBox, formData, confirmSheet, relTime, isoToday, sheet } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { store } from '../core/store.js';
 import { documentsCard } from './documents.js';
@@ -16,9 +16,89 @@ export const title = 'Appointments';
 let catalogPromise = null;
 const catalog = () => (catalogPromise ||= get('/appointments/catalog', { auth: false }).catch(e => { catalogPromise = null; throw e; }));
 
+// Agency accounts book for clients; individual accounts for themselves.
+const isAgency = () => !!(session.user && session.user.role === 'member' && session.user.accountType === 'agency');
+
 function tabs(active) {
-  return h('div.tabs', [['services', 'Services'], ['requests', 'My requests'], ['watches', 'Slot alerts'], ['new', 'New alert']]
-    .map(([id, l]) => h('a', { href: '#/appointments/' + id, 'aria-current': id === active ? 'page' : null }, l)));
+  const list = [['services', 'Services'], ['requests', isAgency() ? 'Requests' : 'My requests']];
+  if (isAgency()) list.push(['clients', 'Clients']);
+  list.push(['watches', 'Slot alerts'], ['new', 'New alert']);
+  return h('div.tabs', list.map(([id, l]) => h('a', { href: '#/appointments/' + id, 'aria-current': id === active ? 'page' : null }, l)));
+}
+
+const clientQuery = id => (id ? '?client=' + encodeURIComponent(id) : '');
+
+// Add-or-edit client sheet. Resolves with the saved client.
+function clientSheet(existing) {
+  return new Promise(resolve => {
+    sheet(existing ? 'Edit client' : 'Add a client', close => {
+      const err = h('div.notice.danger.hidden');
+      const c = existing || {};
+      const form = h('form.form', { novalidate: true }, err,
+        h('label.field', 'Full name (as on their passport or ID)', h('input', { name: 'fullName', required: true, maxlength: 100, value: c.fullName || '' })),
+        h('div.cols',
+          h('label.field', 'Mobile number (optional)', h('input', { name: 'phoneNumber', type: 'tel', maxlength: 20, value: c.phoneNumber || '' })),
+          h('label.field', 'Email (optional)', h('input', { name: 'email', type: 'email', maxlength: 120, value: c.email || '' }))),
+        h('label.field', 'Your reference (optional)', h('input', { name: 'reference', maxlength: 40, value: c.reference || '', placeholder: 'Your own file number' })),
+        h('label.field', 'Notes (optional)', h('textarea', { name: 'notes', rows: 2, maxlength: 500 }, c.notes || '')),
+        existing ? null : h('label.check', h('input', { type: 'checkbox', name: 'consent' }),
+          h('span', 'This person has given me permission to share their details and documents with you so you can book appointments for them.')),
+        h('button.btn.block', { type: 'submit' }, existing ? 'Save' : 'Add client'));
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const d = formData(form);
+        for (const k of ['phoneNumber', 'email', 'reference', 'notes']) if (!d[k]) d[k] = null;
+        try {
+          const r = existing ? await patch('/appointments/clients/' + existing._id, { fullName: d.fullName, phoneNumber: d.phoneNumber, email: d.email, reference: d.reference, notes: d.notes })
+            : await post('/appointments/clients', d);
+          close(); toast(existing ? 'Saved' : 'Client added'); resolve(r.client);
+        } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+      });
+      return form;
+    }, { onClose: () => resolve(null) });
+  });
+}
+
+async function clientsPage(view) {
+  view.append(tabs('clients'));
+  const box = h('div', skeleton(3));
+  view.append(box);
+  try {
+    const { clients } = await get('/appointments/clients');
+    const add = async () => { const c = await clientSheet(); if (c) go('appointments/client/' + c._id); };
+    box.replaceChildren(h('div.row.between', { style: 'margin-bottom:14px;gap:8px' },
+      h('p.muted', { style: 'margin:0' }, `${clients.length} client${clients.length === 1 ? '' : 's'}`),
+      h('button.btn', { onclick: add }, icon('plus', 'sm'), 'Add a client')),
+    clients.length ? h('div.grid.two', clients.map(c => h('a.card.link', { href: '#/appointments/client/' + c._id },
+      h('div.row.between', { style: 'gap:8px;flex-wrap:nowrap' }, h('h3', { style: 'margin:0' }, c.fullName), icon('chev', 'sm')),
+      h('p.small.muted', { style: 'margin:6px 0 0' }, [c.reference, c.phoneNumber, c.openRequests ? `${c.openRequests} open request${c.openRequests > 1 ? 's' : ''}` : 'No open requests'].filter(Boolean).join(' · ')))))
+      : h('div.card', empty('user', 'Add the people you book appointments for. Each client gets their own documents and requests.', h('button.btn', { onclick: add }, 'Add your first client'))));
+  } catch (e) { box.replaceChildren(errorBox(e)); }
+}
+
+async function clientPage(view, route, ctx) {
+  view.append(tabs('clients'));
+  let data;
+  try { data = await get('/appointments/clients/' + encodeURIComponent(route.rest[1] || '')); }
+  catch (e) { view.append(errorBox(e)); return; }
+  const c = data.client;
+  view.append(
+    h('a.btn.ghost.sm', { href: '#/appointments/clients', style: 'padding-left:0' }, 'All clients'),
+    h('div.card',
+      h('div.row.between', { style: 'gap:8px;align-items:flex-start' }, h('h2', { style: 'margin:0' }, c.fullName),
+        h('div.row', { style: 'gap:6px' },
+          h('button.btn.sm.ghost', { onclick: async () => { if (await clientSheet(c)) ctx.render(); } }, 'Edit'),
+          h('button.btn.sm.ghost', { onclick: async () => {
+            if (!await confirmSheet('Remove client', `Remove ${c.fullName} and delete their documents? Finished requests stay in your history.`, 'Remove', { danger: true })) return;
+            try { await del('/appointments/clients/' + c._id); toast('Client removed'); go('appointments/clients'); } catch (e) { toast(e.message, 5000); }
+          } }, 'Remove'))),
+      h('dl.kv', { style: 'margin-top:10px' },
+        h('dt', 'Mobile'), h('dd', c.phoneNumber || '-'), h('dt', 'Email'), h('dd', c.email || '-'),
+        h('dt', 'Reference'), h('dd', c.reference || '-'), c.notes ? [h('dt', 'Notes'), h('dd', c.notes)] : null),
+      h('a.btn', { href: '#/appointments/services' + clientQuery(c._id), style: 'margin-top:12px' }, 'Book a service for ' + c.fullName.split(' ')[0])),
+    h('h2', 'Requests'),
+    data.requests.length ? h('div.grid.two', data.requests.map(r => requestCard({ ...r, clientName: null }, ctx)))
+      : h('div.card', h('p.muted', { style: 'margin:0' }, 'No requests for this client yet.')));
 }
 
 let servicesPromise = null;
@@ -44,11 +124,11 @@ async function servicesPage(view, route) {
     const groups = Object.entries(cat.categories).map(([k, label]) => [label, list.filter(s => s.category === k)]).filter(([, l]) => l.length);
     box.replaceChildren(
       h('div.chips', { role: 'group', 'aria-label': 'Country', style: 'margin-bottom:16px' }, cat.countries.map(c => c.status === 'live'
-        ? h('button.chip', { type: 'button', 'aria-pressed': String(c.code === code), onclick: () => go('appointments/services', { country: c.code }) }, c.name)
+        ? h('button.chip', { type: 'button', 'aria-pressed': String(c.code === code), onclick: () => go('appointments/services', { country: c.code, ...(route.query.client ? { client: route.query.client } : {}) }) }, c.name)
         : h('button.chip', { type: 'button', disabled: true, title: 'Coming soon' }, c.name + ' (soon)'))),
       h('div.notice.info', { style: 'margin-bottom:16px' }, 'Official fees are always paid on the government portal in your name. Our service fee, if any, is quoted to you separately before we start.'),
       ...groups.map(([label, l]) => h('section', { style: 'margin-bottom:20px' }, h('h2', label),
-        h('div.grid.two', l.map(s => h('a.card.link', { href: '#/appointments/service/' + s.id },
+        h('div.grid.two', l.map(s => h('a.card.link', { href: '#/appointments/service/' + s.id + clientQuery(route.query.client) },
           h('div.row.between', { style: 'align-items:flex-start;gap:8px;flex-wrap:nowrap' }, h('h3', { style: 'margin:0' }, s.name), icon('chev', 'sm')),
           h('p.small.muted', { style: 'margin:6px 0 10px' }, s.authority),
           h('div.row', { style: 'gap:6px;flex-wrap:wrap' }, badge(DEMAND[s.demand]),
@@ -67,6 +147,24 @@ async function servicePage(view, route) {
   let s;
   try { s = (await get('/appointments/services/' + encodeURIComponent(route.rest[1] || ''), { auth: false })).service; }
   catch (e) { view.append(errorBox(e)); return; }
+  // Agencies choose who they are working for; everything below follows it.
+  let client = null;
+  let picker = null;
+  if (isAgency()) {
+    const clients = await get('/appointments/clients').then(r => r.clients).catch(() => []);
+    client = clients.find(c => c._id === route.query.client) || null;
+    const choose = id => go('appointments/service/' + s.id, id ? { client: id } : {});
+    picker = h('div.card.who',
+      h('label.field', { style: 'margin:0' }, 'Who is this for?',
+        h('select', { onchange: async e => {
+          if (e.target.value === '+') { const c = await clientSheet(); choose(c ? c._id : client && client._id); return; }
+          choose(e.target.value);
+        } },
+          h('option', { value: '', selected: !client }, 'My own appointment'),
+          clients.map(c => h('option', { value: c._id, selected: client && client._id === c._id }, c.fullName + (c.reference ? ` (${c.reference})` : ''))),
+          h('option', { value: '+' }, 'Add a new client...'))),
+      client ? h('p.small.muted', { style: 'margin:8px 0 0' }, `Documents and the booking request below are for ${client.fullName}.`) : null);
+  }
   view.append(
     h('a.btn.ghost.sm', { href: '#/appointments/services?country=' + s.country, style: 'padding-left:0' }, 'All services'),
     h('div.split.rev',
@@ -79,17 +177,18 @@ async function servicePage(view, route) {
           h('dl.kv', h('dt', 'Official fee'), h('dd', s.officialFee), h('dt', 'Demand'), h('dd', DEMAND[s.demand][1]),
             s.locations.length ? [h('dt', 'Where'), h('dd', s.locations.join(', '))] : null),
           h('p', { style: 'margin-bottom:0' }, h('a', { href: s.officialUrl, target: '_blank', rel: 'noopener' }, 'Official website', icon('external', 'sm')))),
-        session.signedIn && s.documents.length ? documentsCard(s) : null,
+        picker,
+        session.signedIn && s.documents.length ? documentsCard(s, { clientId: client && client._id, title: client ? `${client.fullName}'s documents` : 'Your documents' }) : null,
         h('div.card', h('h3', 'What we do'), bullets(s.weDo), h('h3', 'What you do'), bullets(s.youDo)),
         // Signed-in travellers get the full checklist with uploads instead.
         !session.signedIn ? h('div.card', h('h3', 'Documents usually needed'), bullets(s.documents),
           h('p.small.muted', 'Sign in to upload your documents; we arrange them and tell you what is missing.')) : null,
         (s.restricted ? s.notes.slice(1) : s.notes).length ? h('div.card', h('h3', 'Good to know'), bullets(s.restricted ? s.notes.slice(1) : s.notes)) : null,
         h('p.small.muted', 'Sources: ', s.sources.map((src, i) => [i ? '; ' : '', h('a', { href: src.url, target: '_blank', rel: 'noopener' }, src.title)]), ` (checked ${s.sources[0].checkedOn}).`)),
-      h('div', requestForm(s))));
+      h('div', requestForm(s, client))));
 }
 
-function requestForm(s) {
+function requestForm(s, client = null) {
   const card = h('div.card');
   if (s.modes.includes('alerts')) {
     card.append(h('h2', { style: 'margin-top:0' }, 'Watch for slots yourself'),
@@ -105,7 +204,7 @@ function requestForm(s) {
     return card;
   }
   if (!s.modes.includes('assisted')) return card;
-  card.append(h('h2', { style: 'margin-top:0' }, 'Ask us to book it'));
+  card.append(h('h2', { style: 'margin-top:0' }, client ? `Ask us to book it for ${client.fullName.split(' ')[0]}` : 'Ask us to book it'));
   if (!session.signedIn) { card.append(signInPrompt('Sign in to ask an agent to book this appointment for you.')); return card; }
   const err = h('div.notice.danger.hidden');
   const today = isoToday();
@@ -131,6 +230,7 @@ function requestForm(s) {
     const d = formData(form);
     const body = { serviceId: s.id, consent: d.consent === true, location: d.location || null,
       preferredFrom: d.preferredFrom || null, preferredTo: d.preferredTo || null, notes: d.notes || null };
+    if (client) body.clientId = client._id;
     if (s.restricted) body.acknowledgedRestrictions = d.acknowledgedRestrictions === true;
     try { await post('/appointments/requests', body); toast('Request sent'); go('appointments/requests'); }
     catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
@@ -143,13 +243,14 @@ function requestCard(r, ctx) {
   const a = r.appointment;
   return h('div.card',
     h('div.row.between', { style: 'align-items:flex-start;gap:8px;flex-wrap:nowrap' }, h('h3', { style: 'margin:0' }, r.serviceName), badge([REQ_STATUS[r.status] || '', r.statusLabel])),
+    r.clientName ? h('p', { style: 'margin:6px 0 0' }, h('span.small.muted', 'For '), h('a', { href: '#/appointments/client/' + r.clientId }, r.clientName)) : null,
     h('p.small.muted', [r.location, r.preferredFrom || r.preferredTo ? `between ${r.preferredFrom || 'now'} and ${r.preferredTo || 'any time'}` : null, 'sent ' + relTime(r.createdAt)].filter(Boolean).join(' · ')),
     a ? h('div.notice.info', h('b', 'Your appointment: '), `${longDate(a.date)}${a.time ? ' at ' + a.time : ''}, ${a.place}`, a.reference ? ` (reference ${a.reference})` : '') : null,
     r.history.length > 1 ? h('ul.list', r.history.slice().reverse().filter(x => x.by === 'agent').slice(0, 4).map(x =>
       h('li', h('div', h('b.small', relTime(x.at)), x.note ? h('div.small', x.note) : h('div.small.muted', 'Status changed'))))) : null,
     h('div.row', { style: 'margin-top:10px' },
       r.quoteId ? h('a.btn.sm.secondary', { href: '#/trips/quotes' }, 'View quote') : null,
-      h('a.btn.sm.secondary', { href: '#/appointments/service/' + r.serviceId }, icon('file', 'sm'), 'Documents'),
+      h('a.btn.sm.secondary', { href: '#/appointments/service/' + r.serviceId + clientQuery(r.clientId) }, icon('file', 'sm'), 'Documents'),
       r.officialUrl ? h('a.btn.sm.ghost', { href: r.officialUrl, target: '_blank', rel: 'noopener' }, 'Official site', icon('external', 'sm')) : null,
       r.canCancel ? h('button.btn.sm.ghost', { onclick: async () => {
         if (!await confirmSheet('Cancel request', 'The agent stops working on this booking.', 'Cancel request', { danger: true })) return;
@@ -299,5 +400,7 @@ export async function render(view, route, ctx) {
   if (page === 'watches') return watchesPage(view, ctx);
   if (page === 'requests') return requestsPage(view, ctx);
   if (page === 'service') return servicePage(view, route);
+  if (page === 'clients') return session.signedIn ? clientsPage(view) : view.append(tabs('clients'), signInPrompt('Sign in to manage clients.'));
+  if (page === 'client') return clientPage(view, route, ctx);
   return servicesPage(view, route);
 }
