@@ -65,7 +65,7 @@ app.use(express.json({
 // Health check for the host. Mounted before the rate limiter: Render calls it
 // every few seconds, and counting those calls once got the server marked
 // unhealthy (429) and restarted every ten minutes.
-app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
+app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString(), commit: process.env.RENDER_GIT_COMMIT || null }));
 
 // General API rate limit — DDoS / brute-force mitigation. Login routes have
 // their own tighter limiter (see modules/accounts/routes/authRoutes.js).

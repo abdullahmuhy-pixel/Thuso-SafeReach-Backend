@@ -1,5 +1,6 @@
 # Runs scripts/live-check.mjs against the live server. Creates and deletes
-# throwaway accounts. Runs when the check changes, or by hand after a deploy.
+# throwaway accounts. Runs when the check changes (after waiting for Render
+# to deploy that commit), or by hand after a deploy.
 name: Live check
 
 on:
@@ -7,6 +8,11 @@ on:
   push:
     branches: [travel-platform]
     paths: ['scripts/live-check.mjs', '.github/workflows/live-check.yml']
+
+# A newer run replaces an older one that is still waiting.
+concurrency:
+  group: live-check
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -18,3 +24,5 @@ jobs:
       - run: node scripts/live-check.mjs
         env:
           API: ${{ vars.APP_API_BASE || 'https://tripwise-api-hxz9.onrender.com/api' }}
+          # After a push, wait for Render to deploy this commit before checking.
+          EXPECT_COMMIT: ${{ github.event_name == 'push' && github.sha || '' }}

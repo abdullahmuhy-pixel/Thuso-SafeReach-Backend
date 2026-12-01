@@ -5,6 +5,20 @@ const API = (process.env.API || '').replace(/\/$/, '');
 if (!/^https:\/\//.test(API)) { console.error('Set API=https://<host>/api'); process.exit(2); }
 const SITE = API.replace(/\/api$/, '');
 let failed = 0;
+
+// After a push, wait until the server runs that commit (Render takes a few
+// minutes to deploy), so the check never tests the previous version.
+const WANT = (process.env.EXPECT_COMMIT || '').trim();
+if (WANT) {
+  const until = Date.now() + 15 * 60 * 1000;
+  let seen = null;
+  for (;;) {
+    try { const r = await fetch(API + '/health'); seen = (await r.json()).commit; } catch { seen = null; }
+    if (seen && seen.startsWith(WANT)) { console.log(`Server runs ${WANT.slice(0, 7)}; checking.`); break; }
+    if (Date.now() > until) { console.log(`Server still runs ${seen ? seen.slice(0, 7) : 'an unknown version'} after 15 minutes; checking anyway.`); break; }
+    await new Promise(r => setTimeout(r, 20000));
+  }
+}
 const ok = (cond, label, extra = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${extra !== '' ? '  (' + extra + ')' : ''}`); if (!cond) failed++; };
 
 async function call(method, path, { token, body, raw } = {}) {
