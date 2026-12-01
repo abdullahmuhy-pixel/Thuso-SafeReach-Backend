@@ -7,6 +7,15 @@
  *                      (overlay on laptops, pushes the page on wide screens)
  */
 
+/* Safe areas: the Android store app gets --safe-area-inset-* from Capacitor
+   (older Android WebViews report env() as 0); browsers and iPhones use env(). */
+:root {
+  --sa-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sa-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sa-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --sa-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+}
+
 :root {
   --brand: #0f6b63;
   --brand-strong: #0b524c;
@@ -88,8 +97,8 @@ p { margin: 0 0 .75rem; }
 
 /* ── Shell ───────────────────────────────────────────────────────────── */
 .topbar {
-  position: fixed; inset: 0 0 auto 0; height: calc(var(--topbar) + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) 12px 0; display: flex; align-items: center; gap: 8px;
+  position: fixed; inset: 0 0 auto 0; height: calc(var(--topbar) + var(--sa-top));
+  padding: var(--sa-top) 12px 0; display: flex; align-items: center; gap: 8px;
   background: var(--surface); border-bottom: 1px solid var(--line); z-index: 40;
 }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--text); text-decoration: none; min-width: 0; }
@@ -120,20 +129,20 @@ p { margin: 0 0 .75rem; }
 .nav-extra { display: none; }
 
 main {
-  padding: calc(var(--topbar) + env(safe-area-inset-top) + 16px) 16px calc(var(--tabbar) + env(safe-area-inset-bottom) + 88px);
+  padding: calc(var(--topbar) + var(--sa-top) + 16px) 16px calc(var(--tabbar) + var(--sa-bottom) + 88px);
   max-width: 1180px; margin: 0 auto;
 }
 
 /* Phone: bottom tab bar + floating SOS */
 .nav {
-  position: fixed; inset: auto 0 0 0; height: calc(var(--tabbar) + env(safe-area-inset-bottom));
-  padding: 4px 6px env(safe-area-inset-bottom); border-top: 1px solid var(--line);
+  position: fixed; inset: auto 0 0 0; height: calc(var(--tabbar) + var(--sa-bottom));
+  padding: 4px 6px var(--sa-bottom); border-top: 1px solid var(--line);
   display: flex; justify-content: space-around;
 }
 .nav a { flex: 1; flex-direction: column; justify-content: center; gap: 2px; font-size: .72rem; padding: 4px 2px; max-width: 96px; }
 .nav a .label { white-space: nowrap; }
 .sos-fab {
-  position: fixed; right: 16px; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 14px); z-index: 36;
+  position: fixed; right: 16px; bottom: calc(var(--tabbar) + var(--sa-bottom) + 14px); z-index: 36;
   width: 64px; height: 64px; border-radius: 50%; border: 0; background: var(--danger); color: #fff;
   font-weight: 800; letter-spacing: .05em; box-shadow: 0 6px 18px rgba(198, 40, 40, .35); cursor: pointer;
 }
@@ -141,7 +150,7 @@ main {
 /* Tablet: icon rail on the left, SOS in the top bar */
 @media (min-width: 640px) {
   .nav {
-    inset: calc(var(--topbar) + env(safe-area-inset-top)) auto 0 0; width: var(--rail); height: auto;
+    inset: calc(var(--topbar) + var(--sa-top)) auto 0 0; width: var(--rail); height: auto;
     flex-direction: column; justify-content: flex-start; gap: 6px; padding: 12px 8px; border-top: 0; border-right: 1px solid var(--line);
   }
   .nav a { flex: none; max-width: none; padding: 10px 4px; }
@@ -297,7 +306,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
 .sheet-wrap { position: fixed; inset: 0; z-index: 60; display: grid; align-items: end; background: rgba(10, 16, 20, .45); }
 .sheet {
   background: var(--surface); border-radius: 18px 18px 0 0; max-height: 92vh; overflow: auto;
-  padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); animation: rise .18s ease;
+  padding: 18px 16px calc(18px + var(--sa-bottom)); animation: rise .18s ease;
 }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .sheet-head h2 { margin: 0; }
@@ -319,7 +328,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
 .skeleton { background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 10px; height: 76px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 
-.offline-bar { position: fixed; top: calc(var(--topbar) + env(safe-area-inset-top)); left: 0; right: 0; z-index: 39; text-align: center; font-size: .85rem; font-weight: 600; padding: 6px; background: var(--warn-soft); color: var(--warn); }
+.offline-bar { position: fixed; top: calc(var(--topbar) + var(--sa-top)); left: 0; right: 0; z-index: 39; text-align: center; font-size: .85rem; font-weight: 600; padding: 6px; background: var(--warn-soft); color: var(--warn); }
 
 /* ── Staff desk additions ────────────────────────────────────────────────── */
 .nav .wide-only { display: none; }

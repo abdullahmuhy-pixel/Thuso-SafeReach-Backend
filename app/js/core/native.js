@@ -1,6 +1,6 @@
 // Native shell support. When the app runs inside the Google Play or App Store
 // build (Capacitor), this wires in the few things a web page cannot do well
-// there: the Android back button, the status bar colour, the splash screen,
+// there: the Android back button, the status bar icons, the splash screen,
 // and opening outside links in an in-app browser. In a normal browser every
 // function here does nothing.
 const cap = () => window.Capacitor;
@@ -20,11 +20,11 @@ function openExternal(url) {
   return window.open(url, '_blank');
 }
 
+// Status and navigation bar icons: light icons on the dark theme, dark icons
+// on the light theme (the bars are see-through; the page draws behind them).
 export function setStatusBar(dark) {
-  const bar = plugin('StatusBar');
-  if (!bar) return;
-  bar.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {});
-  if (cap().getPlatform() === 'android') bar.setBackgroundColor({ color: dark ? '#151d22' : '#0f6b63' }).catch(() => {});
+  const bars = plugin('SystemBars');
+  if (bars) bars.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {});
 }
 
 export function initNative() {
