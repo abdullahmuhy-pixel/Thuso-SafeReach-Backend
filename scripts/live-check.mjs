@@ -24,7 +24,7 @@ const health = await call('GET', '/health');
 ok(health.status === 200 && health.body.status === 'ok', 'health');
 const platform = await call('GET', '/platform');
 ok(platform.status === 200 && platform.body.brand.name === 'Boardright', 'brand is Boardright', platform.body && platform.body.brand && platform.body.brand.name);
-ok(platform.status === 200 && ['accounts', 'safety', 'flights', 'appointments', 'agency'].every(m => platform.body.modules.some(x => x.id === m)), 'all modules on');
+ok(platform.status === 200 && ['accounts', 'safety', 'flights', 'appointments', 'agency', 'stays'].every(m => platform.body.modules.some(x => x.id === m)), 'all modules on');
 for (const page of ['/app/', '/app/privacy.html', '/app/desk.html']) {
   const r = await fetch(SITE + page);
   ok(r.status === 200, 'page ' + page, r.status);
@@ -62,6 +62,14 @@ if (t) {
   }
   const req = await call('POST', '/appointments/requests', { token: t, body: { serviceId: 'za_dirco_legalisation', consent: true, location: 'Pretoria' } });
   ok(req.status === 201, 'booking request sent', `${req.status} ${req.body && req.body.error ? req.body.error : ''}`);
+  const hotel = await call('POST', '/stays/requests', { token: t, body: { kind: 'hotel', consent: true, destination: 'Lagos', checkIn: inDays(30), checkOut: inDays(33), adults: 2, wants: ['breakfast'] } });
+  ok(hotel.status === 201 && hotel.body.request.hotel.nights === 3, 'hotel request sent', `${hotel.status} ${hotel.body && (hotel.body.error || hotel.body.request.summary)}`);
+  const car = await call('POST', '/stays/requests', { token: t, body: { kind: 'car', consent: true, pickupLocation: 'Cape Town Airport', pickupDate: inDays(30), pickupTime: '10:00', returnDate: inDays(34), returnTime: '11:00', driverAge: 30 } });
+  ok(car.status === 201 && car.body.request.car.days === 5, 'car hire request sent', `${car.status} ${car.body && (car.body.error || car.body.request.summary)}`);
+  if (hotel.status === 201) {
+    const c = await call('POST', `/stays/requests/${hotel.body.request._id}/cancel`, { token: t });
+    ok(c.status === 200 && c.body.request.status === 'cancelled', 'hotel request cancelled', c.status);
+  }
   const del = await call('DELETE', '/auth/me', { token: t, body: { password: PASSWORD } });
   ok(del.status === 204, 'account deleted', del.status);
   const after = await call('GET', '/appointments/requests', { token: t });

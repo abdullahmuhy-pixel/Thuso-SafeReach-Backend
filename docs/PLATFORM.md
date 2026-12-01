@@ -236,11 +236,34 @@ PLATFORM_API_URL=https://your-api PLATFORM_WORKER_TOKEN=... python -m slotwatch 
   Nigeria; Yoco/PayFast are South Africa alternatives).
 - **Invoices and reports:** commissions by source.
 
+### Hotels and car hire (`modules/stays`, live)
+
+Travellers, and agency accounts for one of their clients, ask for a hotel
+(city, dates, rooms, guests, standard, must-haves, budget) or a hire car
+(pick-up and return place and time, car type, gearbox, driver's age,
+extras). The request lands on the desk under Hotels, cars. The agent finds
+options and sends a quote from the request page; the quote goes to the
+traveller's own customer record, so it appears under Trips > Quotes where
+they accept and pay as usual. Once booked, the agent records the hotel or
+rental confirmation number, which the traveller sees on the request.
+
+- Statuses: new, in progress, quote sent, booked, done; cancelled by the
+  traveller, closed by the agent. A new quote withdraws an unanswered one;
+  cancelling withdraws the open quote; an accepted quote locks both.
+- Limits: 5 open requests for individuals, 200 for agencies; stays up to
+  60 nights, rentals up to 90 days, starting within 500 days. A started
+  rental day counts as a full day, as rental firms charge.
+- Live price search is not connected. Travelpayouts closed its hotel API
+  (Hotellook) in October 2025, and DiscoverCars gives car search API access
+  only after brand approval. When a supplier approves access (for example
+  DiscoverCars for cars, or a hotel API such as Duffel Stays or LiteAPI), add
+  it as a provider in this module and show prices before the request step.
+
 ## 5. Redesign (one web app)
 
 Replace the three pages with one app and one staff desk.
 
-- **Traveller app:** Home (next trip, alerts), Flights, Appointments, Safety
+- **Traveller app:** Home (next trip, alerts), Travel (flights, hotels, car hire), Appointments, Safety
   (SafeReach), Trips, Profile.
 - **Agency desk:** customers, watches, safety alerts, bookings, reports.
 - One design system and the brand name from `/api/platform`.
@@ -261,6 +284,7 @@ Replace the three pages with one app and one staff desk.
 | 5c | Appointments: South Africa | Done |
 | 5d | Appointments: United Kingdom | Done |
 | 6 | Mobile apps for Google Play and the App Store (`mobile/`, see mobile/README.md) | Done: builds and smoke tests in CI; store accounts and signing keys needed to publish |
+| 6b | Hotels and car hire: requests, desk queue, quotes (live price search when a supplier approves) | Done |
 | 7 | Push notifications (Firebase and APNs) | Next |
 | 6 | Launch: own repository and name, domain, production hosting, privacy policy | |
 
