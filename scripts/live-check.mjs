@@ -59,6 +59,10 @@ const cal = await call('GET', `/flights/calendar?origin=JNB&destination=CPT&mont
 ok(cal.status === 200 || cal.status === 503, 'cheapest-days calendar answers',
   cal.status === 200 ? `${cal.body.days.length} days JNB-CPT from ${cal.body.source}; cheapest ${cal.body.cheapest ? JSON.stringify(cal.body.cheapest) : 'none'}` : `${cal.status} ${(cal.body && cal.body.error) || ''}`);
 
+// Notifications: the server key phones need to subscribe.
+const pk = await call('GET', '/push/key');
+ok(pk.status === 200 && Buffer.from(String(pk.body && pk.body.publicKey), 'base64url').length === 65, 'notification key available', pk.status === 200 ? 'P-256 public key' : `${pk.status}`);
+
 // From / To suggestions while typing.
 for (const term of ['lagos', 'johannesburg', 'london']) {
   const pl = await call('GET', `/flights/places?q=${term}`);
