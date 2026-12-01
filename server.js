@@ -51,7 +51,12 @@ app.use(cors({
 app.use('/app', express.static(path.join(__dirname, 'app'), { maxAge: '1h', index: 'index.html' }));
 app.get('/', (req, res) => res.redirect('/app/'));
 
-app.use(express.json({ limit: '100kb' }));
+// Keep the exact bytes for payment webhooks: their signatures are computed
+// over the raw body, and re-serialised JSON would not match.
+app.use(express.json({
+  limit: '100kb',
+  verify: (req, res, buf) => { if (req.originalUrl.startsWith('/api/agency/payments/')) req.rawBody = Buffer.from(buf); },
+}));
 
 // General API rate limit — DDoS / brute-force mitigation. Login routes have
 // their own tighter limiter (see modules/accounts/routes/authRoutes.js).

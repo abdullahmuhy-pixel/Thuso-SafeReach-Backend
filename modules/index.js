@@ -11,6 +11,7 @@ const ALL = [
   require('./safety'),
   require('./flights'),
   require('./appointments'),
+  require('./agency'),
 ];
 
 function enabledModules(env = process.env) {

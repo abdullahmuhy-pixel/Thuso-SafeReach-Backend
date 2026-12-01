@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let seq = 1;
 const oid = () => (seq++).toString(16).padStart(24, '0'); // always a valid 24-char hex ObjectId
 
-const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], failNext: new Set() };
+const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, failNext: new Set() };
 
 // Lets a test make one repository method throw once, to prove the API
 // survives an unexpected failure instead of crashing.
@@ -212,12 +212,66 @@ const AppointmentAlertRepository = {
   },
 };
 
+// Agency: customerId is "populated" on reads like Mongoose does.
+const clone = o => JSON.parse(JSON.stringify(o));
+const custRef = id => { const c = state.customers.find(x => x._id === String(id)); return c ? { _id: c._id, fullName: c.fullName, phoneNumber: c.phoneNumber, email: c.email } : id; };
+const withCust = r => (r ? { ...clone(r), customerId: custRef(r.customerId) } : null);
+const inScope = (r, branchId) => !branchId || !r.ngoBranch || String(r.ngoBranch) === String(branchId);
+const byId = (list, id) => list.find(x => x._id === String(id)) || null;
+const AgencyRepository = {
+  async nextNumber(prefix, year = new Date().getUTCFullYear()) {
+    const k = `${prefix}-${year}`; state.counters[k] = (state.counters[k] || 0) + 1;
+    return `${k}-${String(state.counters[k]).padStart(4, '0')}`;
+  },
+  async createCustomer(d) { const c = { _id: oid(), userId: null, createdAt: new Date(), updatedAt: new Date(), ...clone(d) }; state.customers.push(c); return clone(c); },
+  async findCustomer(id) { const c = byId(state.customers, id); return c ? clone(c) : null; },
+  async updateCustomer(id, f) { const c = byId(state.customers, id); Object.assign(c, clone(f)); return clone(c); },
+  async listCustomers({ branchId, q } = {}) {
+    return state.customers.filter(c => inScope(c, branchId) && (!q || [c.fullName, c.phoneNumber, c.email].some(v => v && v.toLowerCase().includes(q.toLowerCase())))).map(clone);
+  },
+  async customersForUser(userId) { return state.customers.filter(c => c.userId && String(c.userId) === String(userId)).map(clone); },
+  async passportsExpiringBefore(date, branchId) { return state.customers.filter(c => inScope(c, branchId) && c.passportExpiry && c.passportExpiry <= date).map(clone); },
+  async createTrip(d) { const t = { _id: oid(), status: 'planning', items: [], createdAt: new Date(), ...clone(d) }; state.trips.push(t); return withCust(t); },
+  async findTrip(id) { return withCust(byId(state.trips, id)); },
+  async updateTrip(id, f) { const t = byId(state.trips, id); Object.assign(t, clone(f)); return withCust(t); },
+  async listTrips({ branchId, customerId, status } = {}) {
+    return state.trips.filter(t => inScope(t, branchId) && (!customerId || t.customerId === String(customerId)) && (!status || t.status === status)).map(withCust);
+  },
+  async tripsForCustomers(ids) { return state.trips.filter(t => ids.includes(t.customerId) && t.status !== 'cancelled').map(clone); },
+  async addTripItem(id, item) { const t = byId(state.trips, id); t.items.push({ _id: oid(), ...clone(item) }); return withCust(t); },
+  async removeTripItem(id, itemId) { const t = byId(state.trips, id); t.items = t.items.filter(i => i._id !== String(itemId)); return withCust(t); },
+  async createQuote(d) { const q = { _id: oid(), status: 'draft', createdAt: new Date(), ...clone(d), customerId: String(d.customerId), tripId: d.tripId ? String(d.tripId) : null }; state.quotes.push(q); return withCust(q); },
+  async findQuote(id) { return withCust(byId(state.quotes, id)); },
+  async updateQuote(id, f) { const q = byId(state.quotes, id); Object.assign(q, clone(f)); return withCust(q); },
+  async listQuotes({ branchId, customerId, status } = {}) {
+    return state.quotes.filter(q => inScope(q, branchId) && (!customerId || q.customerId === String(customerId)) && (!status || q.status === status)).map(withCust);
+  },
+  async quotesForCustomers(ids) { return state.quotes.filter(q => ids.includes(q.customerId) && ['sent', 'accepted', 'declined'].includes(q.status)).map(clone); },
+  async createBooking(d) { const b = { _id: oid(), status: 'awaiting_payment', payments: [], createdAt: new Date(), ...clone(d), customerId: String(d.customerId) }; state.bookings.push(b); return clone(b); },
+  async findBooking(id) { return withCust(byId(state.bookings, id)); },
+  async listBookings({ branchId, customerId, status } = {}) {
+    return state.bookings.filter(b => inScope(b, branchId) && (!customerId || b.customerId === String(customerId)) && (!status || b.status === status)).map(withCust);
+  },
+  async bookingsForCustomers(ids) { return state.bookings.filter(b => ids.includes(b.customerId)).map(clone); },
+  async findBookingByPaymentRef(ref) { return withCust(state.bookings.find(b => b.payments.some(p => p.reference === ref)) || null); },
+  async addPayment(id, p) { const b = byId(state.bookings, id); b.payments.push({ _id: oid(), ...clone(p) }); return clone(b); },
+  async markPaymentSuccess(id, ref) {
+    const b = byId(state.bookings, id); const p = b && b.payments.find(x => x.reference === ref && x.status === 'pending');
+    if (!p) return null; p.status = 'success'; return clone(b);
+  },
+  async setBookingStatus(id, status) { const b = byId(state.bookings, id); b.status = status; return clone(b); },
+  async quotesBetween(from, to, branchId) { return state.quotes.filter(q => inScope(q, branchId)).map(clone); },
+  async bookingsBetween(from, to, branchId) { return state.bookings.filter(b => inScope(b, branchId)).map(clone); },
+};
+
 function reset() {
   for (const k of ['users', 'branches', 'alerts', 'incidents', 'checkIns', 'dispatched']) state[k].length = 0;
   state.priceWatches = [];
   state.priceAlerts = [];
   state.apptWatches = [];
   state.apptAlerts = [];
+  for (const k of ['customers', 'trips', 'quotes', 'bookings']) state[k] = [];
+  state.counters = {};
   state.failNext.clear();
 }
 
@@ -242,10 +296,11 @@ function installAll() {
   replaceModule(projectFile('modules/flights/repositories/PriceAlertRepository'), PriceAlertRepository);
   replaceModule(projectFile('modules/appointments/repositories/AppointmentWatchRepository'), AppointmentWatchRepository);
   replaceModule(projectFile('modules/appointments/repositories/AppointmentAlertRepository'), AppointmentAlertRepository);
+  replaceModule(projectFile('modules/agency/repositories/AgencyRepository'), AgencyRepository);
   replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
   // 127.0.0.1; they are a library concern, not something we are testing here.
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());
 }
 
-module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ROOT };
+module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, AgencyRepository, ROOT };
