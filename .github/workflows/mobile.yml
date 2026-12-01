@@ -119,7 +119,8 @@ jobs:
 
   ios:
     needs: checks
-    runs-on: macos-15
+    # Intel Macs: the Apple-silicon pool is often cancelled for lack of capacity.
+    runs-on: macos-15-intel
     defaults: { run: { working-directory: mobile } }
     steps:
       - uses: actions/checkout@v4
