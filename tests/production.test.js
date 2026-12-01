@@ -94,25 +94,21 @@ describe('live server', () => {
 });
 
 describe('health check and the API rate limit', () => {
-  const { startApp } = require('./helpers/setup');
-  let app;
-  before(async () => { app = await startApp(); });
-  after(async () => { await app.close(); });
+  // Tests replace express-rate-limit with a pass-through, so these check how
+  // server.js wires it rather than sending thousands of requests.
+  const app = require('../server');
+  const stack = (app.router || app._router).stack;
+  const at = (pred) => stack.findIndex(pred);
 
-  it('health check is never rate limited (the host calls it every few seconds)', async () => {
-    for (let i = 0; i < 1600; i++) {
-      const r = await fetch(app.base + '/api/health');
-      await r.arrayBuffer();
-      if (r.status !== 200) assert.fail(`call ${i + 1} returned ${r.status}`);
-    }
+  it('health check is registered before the rate limiter (the host calls it every few seconds)', () => {
+    const health = at(l => l.route && l.route.path === '/api/health');
+    const limiter = at(l => l.handle === app.locals.apiLimit.middleware);
+    assert.ok(health >= 0 && limiter >= 0, 'both found');
+    assert.ok(health < limiter, `health at ${health}, limiter at ${limiter}`);
   });
-  it('the general limit allows a busy office, not just 100 calls', async () => {
-    const r = await fetch(app.base + '/api/platform');
-    await r.arrayBuffer();
-    assert.equal(r.status, 200);
-    // express-rate-limit sends either RateLimit-Limit: N or RateLimit: limit=N, ...
-    const h = r.headers.get('ratelimit-limit') || r.headers.get('ratelimit') || r.headers.get('ratelimit-policy') || '';
-    const limit = Number((h.match(/limit=(\d+)/) || h.match(/^(\d+)/) || [])[1]);
-    assert.ok(limit >= 1000, 'limit header: ' + JSON.stringify(Object.fromEntries(r.headers)));
+  it('the general limit allows a busy office, not just 100 calls per 15 minutes', () => {
+    const { options } = app.locals.apiLimit;
+    assert.equal(options.windowMs, 15 * 60 * 1000);
+    assert.ok(options.max >= 1000, 'max ' + options.max);
   });
 });

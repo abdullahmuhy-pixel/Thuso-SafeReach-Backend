@@ -69,12 +69,15 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().t
 // their own tighter limiter (see modules/accounts/routes/authRoutes.js).
 // Per IP address; an agency office or a mobile network can put many people
 // behind one address, so the default allows normal use by a busy office.
-app.use(rateLimit({
+const apiLimitOptions = {
   windowMs: 15 * 60 * 1000,
   max: Number(process.env.API_RATE_LIMIT) || 1500,
   standardHeaders: true,
   legacyHeaders: false,
-}));
+};
+const apiLimiter = rateLimit(apiLimitOptions);
+app.locals.apiLimit = { options: apiLimitOptions, middleware: apiLimiter }; // for tests
+app.use(apiLimiter);
 
 // ── Routes: every enabled module mounts its own routers ─────────────────
 const modules = enabledModules();
