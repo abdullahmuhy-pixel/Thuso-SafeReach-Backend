@@ -2,14 +2,20 @@
 // one-person agency does not have to chase anyone: quotes about to expire,
 // passports running out, trips, hotels and appointments coming up, requests
 // still waiting for a price, and a weekly summary.
+const express = require('express');
+const { authenticate, requireRole } = require('../../core/middleware/auth');
 const { runAll } = require('./services/jobs');
+
+// Admins can run the reminders now (they also run every hour by themselves).
+const routes = express.Router();
+routes.post('/run', authenticate, requireRole('admin'), async (req, res) => res.json({ sent: await runAll() }));
 
 module.exports = {
   id: 'reminders',
   name: 'Reminders',
   description: 'Automatic reminders to travellers and to the desk',
   required: false,
-  mounts: [],
+  mounts: [['/api/reminders', routes]],
   start() {
     const run = () => runAll().then(r => {
       const sent = Object.values(r).reduce((a, b) => a + b, 0);
