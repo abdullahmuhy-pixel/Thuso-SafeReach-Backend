@@ -7,7 +7,7 @@ serves every product line:
 |---|---|---|
 | Accounts | Traveller and staff accounts, roles, branches, two-factor sign-in | Live |
 | SafeReach (safety) | Check-in timers, SOS, incident reports, coordinator response desk | Live |
-| Flights | Cheapest-fare search, fare calendar, price-drop alerts | Next |
+| Flights | Cheapest-fare search, fare calendar, price watches with drop alerts | Live |
 | Appointments | Alerts when visa, ID and passport appointment slots open | Planned |
 | Agency | Trips, quotes, bookings, payments, customer records | Planned |
 
@@ -54,6 +54,7 @@ modules/
   index.js           module registry (MODULES=… in .env switches modules on/off)
   accounts/          routes, repositories, models, services for users and branches
   safety/            SafeReach: check-ins, SOS, incidents, coordinator desk, sweeper
+  flights/           fare providers, search robot, price watches + sweeper, alert inbox
 seed/  tests/  docs/
 index.html, coordinator.html, website.html, api.js, sw.js   current web pages (GitHub Pages)
 ```
@@ -65,7 +66,7 @@ Adding a product line means adding a folder and one line in `modules/index.js`.
 |---|---|
 | Module registry | `modules/index.js` — `server.js` never lists routes by hand |
 | Repository | `modules/*/repositories/` — routes never touch Mongoose models directly |
-| Strategy | `core/notifications/NotificationService.js` with `SMSNotifier.js` and `PushNotifier.js` |
+| Strategy | `core/notifications/NotificationService.js` with `SMSNotifier.js` and `PushNotifier.js`; flight fare sources in `modules/flights/providers/` |
 | Singleton | `core/services/AuthService.js` |
 | Observer (replaced) | The dashboard polls every 15 seconds instead of subscribing to events |
 
@@ -120,6 +121,8 @@ Only pushes to `main` redeploy the API on Render and republish the pages.
 | Incidents | `POST /api/incidents`, `GET /mine`; `GET /api/incidents`, `PATCH /:id/review` | Member; coordinator, admin |
 | Dashboard | `GET /api/coordinator/dashboard`, `/members` | Coordinator, admin |
 | Admin | `/api/admin/users` (create, role, active, branch, reset-password, reset-2fa), `/api/admin/branches` | Admin |
+| Flights | `GET /api/flights/search`, `/calendar`, `/sources` | Public |
+| Price watches | `/api/flights/watches` (create, list, get, pause/resume, target, delete), `/api/flights/alerts` (inbox, mark read) | Any signed-in user |
 | Platform | `GET /api/platform` (brand name and enabled modules) | Public |
 | Health | `GET /api/health` | Public |
 

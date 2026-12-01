@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let seq = 1;
 const oid = () => (seq++).toString(16).padStart(24, '0'); // always a valid 24-char hex ObjectId
 
-const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], failNext: new Set() };
+const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], failNext: new Set() };
 
 // Lets a test make one repository method throw once, to prove the API
 // survives an unexpected failure instead of crashing.
@@ -133,8 +133,47 @@ const CheckInRepository = {
 
 const NotificationDispatcher = { dispatchAlert: async alert => { state.dispatched.push(alert); } };
 
+const findWatch = id => state.priceWatches.find(w => w._id === String(id)) || null;
+const PriceWatchRepository = {
+  async create(d) {
+    const w = { _id: oid(), status: 'active', lowestPrice: null, lowestAt: null, lastPrice: null, lastCheckedAt: null,
+      nextCheckAt: new Date(), lastAlertAt: null, lastAlertPrice: null, history: [], createdAt: new Date(), ...d };
+    state.priceWatches.push(w); return { ...w };
+  },
+  async findById(id) { const w = findWatch(id); return w ? { ...w } : null; },
+  async findByUser(userId) {
+    return state.priceWatches.filter(w => String(w.userId) === String(userId)).reverse().map(({ history, ...w }) => w);
+  },
+  async countActiveByUser(userId) { return state.priceWatches.filter(w => String(w.userId) === String(userId) && w.status === 'active').length; },
+  async findDue(limit = 20, now = new Date()) {
+    return state.priceWatches.filter(w => w.status === 'active' && w.nextCheckAt <= now).slice(0, limit).map(w => ({ ...w }));
+  },
+  async update(id, fields) { const w = findWatch(id); if (!w) return null; Object.assign(w, fields); return { ...w }; },
+  async recordCheck(id, { price, at, nextCheckAt, lowestPrice, lowestAt }) {
+    const w = findWatch(id);
+    Object.assign(w, { lastCheckedAt: at, nextCheckAt, lastPrice: price });
+    if (lowestPrice !== undefined) Object.assign(w, { lowestPrice, lowestAt });
+    if (price !== null) w.history = [...w.history, { at, price }].slice(-120);
+    return { ...w };
+  },
+  async remove(id) { state.priceWatches = state.priceWatches.filter(w => w._id !== String(id)); },
+};
+
+const PriceAlertRepository = {
+  async create(d) { const a = { _id: oid(), read: false, createdAt: new Date(), ...d }; state.priceAlerts.push(a); return a; },
+  async findByUser(userId, { unreadOnly = false } = {}) {
+    return state.priceAlerts.filter(a => String(a.userId) === String(userId) && (!unreadOnly || !a.read)).reverse();
+  },
+  async markRead(id, userId) {
+    const a = state.priceAlerts.find(x => x._id === String(id) && String(x.userId) === String(userId));
+    if (!a) return null; a.read = true; return a;
+  },
+};
+
 function reset() {
   for (const k of ['users', 'branches', 'alerts', 'incidents', 'checkIns', 'dispatched']) state[k].length = 0;
+  state.priceWatches = [];
+  state.priceAlerts = [];
   state.failNext.clear();
 }
 
@@ -155,10 +194,12 @@ function installAll() {
   replaceModule(projectFile('modules/safety/repositories/IncidentRepository'), IncidentRepository);
   replaceModule(projectFile('modules/safety/repositories/CheckInRepository'), CheckInRepository);
   replaceModule(projectFile('core/notifications/NotificationDispatcher'), NotificationDispatcher);
+  replaceModule(projectFile('modules/flights/repositories/PriceWatchRepository'), PriceWatchRepository);
+  replaceModule(projectFile('modules/flights/repositories/PriceAlertRepository'), PriceAlertRepository);
   replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
   // 127.0.0.1; they are a library concern, not something we are testing here.
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());
 }
 
-module.exports = { state, reset, installAll, UserRepository, BranchRepository, ROOT };
+module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, ROOT };

@@ -41,6 +41,7 @@ describe('module registry', () => {
   it('MODULES limits optional modules but never drops accounts', () => {
     assert.deepEqual(enabledModules({ MODULES: 'nothing-real' }).map(m => m.id), ['accounts']);
     assert.deepEqual(enabledModules({ MODULES: ' safety ' }).map(m => m.id), ['accounts', 'safety']);
+    assert.deepEqual(enabledModules({ MODULES: 'flights' }).map(m => m.id), ['accounts', 'flights']);
   });
 
   it('mounts /api/coordinator/auth before /api/coordinator so staff can still sign in', () => {
@@ -58,7 +59,7 @@ describe('GET /api/platform', () => {
     const r = await app.api('GET', '/api/platform');
     assert.equal(r.status, 200);
     assert.equal(r.body.brand.name, 'Thuso Travel');
-    assert.deepEqual(r.body.modules.map(m => m.id), ['accounts', 'safety']);
+    assert.deepEqual(r.body.modules.map(m => m.id), ['accounts', 'safety', 'flights']);
     assert.ok(r.body.version);
     assert.equal(r.body.modules[0].mounts, undefined); // internals stay private
   });

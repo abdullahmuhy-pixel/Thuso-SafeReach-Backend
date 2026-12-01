@@ -28,6 +28,8 @@ or `.env` file is needed.
 | `admin.api.test.js` | Accounts, roles, branches, deactivate/reactivate, password reset |
 | `twofactor.api.test.js` | Two-step login, recovery codes, replay and brute-force protection, resets |
 | `errors.api.test.js` | Malformed input and internal failures never crash the server or leak internals |
+| `flights.unit.test.js` | Flight dates, search rules, currency conversion, ranking scores, price-alert rules, sample fares, Travelpayouts and Duffel mapping against recorded responses, the search robot (merge, failures, cache) |
+| `flights.api.test.js` | Flight search and calendar over HTTP, price watches (ownership, limits, pause/resume), the price robot raising alerts, expiry, the alert inbox |
 | `platform.api.test.js` | Brand settings, module registry rules (unique paths, mount order, `MODULES` switch), `GET /api/platform`, old SafeReach paths still answering |
 | `models.test.js` | Mongoose schema rules and that secrets are never serialised (needs no database) |
 

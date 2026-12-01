@@ -27,7 +27,7 @@ nothing to change.
    │ modules/                                                                   │
    │   accounts      users, roles, branches, 2FA                (required)      │
    │   safety        SafeReach check-ins, SOS, incidents        (live)          │
-   │   flights       search, fare calendar, price watches       (next)          │
+   │   flights       search, fare calendar, price watches       (live)          │
    │   appointments  appointment watches, alerts, booking help  (planned)       │
    │   agency        trips, quotes, bookings, payments, CRM     (planned)       │
    └───────────────────────────────────┬────────────────────────────────────────┘
@@ -56,7 +56,7 @@ keeps the old names so nothing breaks.
 | `coordinator` | Agent | Serve customers in their branch: safety desk, quotes, bookings |
 | `admin` | Admin | Everything, plus staff, branches and settings |
 
-## 2. Flights module (next)
+## 2. Flights module (live)
 
 **Data sources.** Flight APIs changed in 2026. Amadeus closed its self-service
 developer portal on 17 July 2026, so it is out unless you sign an enterprise
@@ -83,6 +83,24 @@ ways:
 - cheapest,
 - fastest,
 - best (price weighed against duration and stops).
+
+**How it is built** (`modules/flights/`):
+
+| File | Job |
+|---|---|
+| `providers/offer.js` | The one `Offer` shape every source maps into |
+| `providers/TravelpayoutsProvider.js` | Cheapest recent fares; one request per month covers flexible dates; affiliate marker on links |
+| `providers/DuffelProvider.js` | Live offers for exact dates; baggage, expiry, seller |
+| `providers/MockProvider.js` | Deterministic sample fares, labelled "Not a real price" |
+| `services/query.js` | Search rules: airports, dates (not past, within 360 days), passengers (max 9, infants need adults), cabin, flex 0-3 days, stops |
+| `services/FlightSearch.js` | Ask all sources at once, survive failures, convert currency (`FX_RATES`), dedupe, filter, rank, 10-minute cache |
+| `services/ranking.js` | best = price/cheapest + 0.5 x duration/quickest + 0.15 x stops |
+| `services/priceRules.js` | Alert on target reached, or a new low at least 5% under the previous low; 12-hour cooldown unless it falls another 5% |
+| `services/PriceWatchSweeper.js` | Every 10 min, check due watches (each every 6 h), record history, alert, expire old watches |
+
+Alerts go to an in-app inbox (`/api/flights/alerts`). Phone push, SMS and
+email delivery will come with a platform-wide notifications upgrade, because
+the current SMS and push senders are still stubs.
 
 ## 3. Appointments module (planned)
 
@@ -125,8 +143,8 @@ Replace the three pages with one app and one staff desk.
 | # | Subject | Status |
 |---|---|---|
 | 1 | Platform foundation: modules, registry, brand settings, `/api/platform`, CI on all branches | Done (this branch) |
-| 2 | Flights module: providers, search API, price-watch robot, tests | Next |
-| 3 | Appointments module: API, slotwatch worker moved in and connected | |
+| 2 | Flights module: providers, search API, price-watch robot, tests | Done |
+| 3 | Appointments module: API, slotwatch worker moved in and connected | Next |
 | 4 | Web app redesign: traveller app and agency desk | |
 | 5 | Agency module: customers, trips, quotes, payments | |
 | 6 | Launch: own repository and name, domain, production hosting, privacy policy | |
