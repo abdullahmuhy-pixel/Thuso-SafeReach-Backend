@@ -299,3 +299,20 @@ Replace the three pages with one app and one staff desk.
   in South Africa.
 - **Coursework.** `main` stays as the WIL submission. Before launch, copy this
   branch into its own repository so marking and the business never collide.
+
+## Automation (one-person agency)
+
+What runs without anyone at the desk:
+
+| When | What happens |
+|---|---|
+| A traveller asks for booking help and the service has a fee (desk: Service fees) | The quote is sent at once |
+| A traveller picks a live-priced hotel | The price is checked again with the supplier and quoted at once (valid 2 days) |
+| A quote is paid in full | Agency plan: switches on. Hotel: booked with LiteAPI (prebook, then book, only if the price has not gone up). Appointment help: moves to "being booked" and the desk is told |
+| A request needs a price | The desk is told at once, and again after 3 hours if still waiting |
+| Every hour | Reminders: quote expiring tomorrow, passport under 6 months, trip in 3 days, hotel or car tomorrow, appointment tomorrow |
+| Monday morning | Admins get the week in numbers |
+| A week before a plan's month ends | The renewal invoice goes out |
+
+Switches: `AUTO_QUOTES=off`, `AUTO_HOTEL_BOOKING=off`. Test (sandbox) hotel prices are never quoted or booked for real travellers in production unless `ALLOW_TEST_HOTEL_BOOKINGS=on`.
+Still done by a person: booking appointments on government portals (their terms forbid automation), car hire, and recording bank transfers until Paystack is live.
