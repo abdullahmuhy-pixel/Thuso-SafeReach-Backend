@@ -31,7 +31,7 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
-      imgSrc: ["'self'", 'data:'],
+      imgSrc: ["'self'", 'data:', 'blob:'],
       // The traveller app looks up places and countries on OpenStreetMap.
       connectSrc: ["'self'", 'https://overpass-api.de', 'https://nominatim.openstreetmap.org'],
       manifestSrc: ["'self'"],

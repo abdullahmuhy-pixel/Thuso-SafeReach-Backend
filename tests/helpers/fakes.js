@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let seq = 1;
 const oid = () => (seq++).toString(16).padStart(24, '0'); // always a valid 24-char hex ObjectId
 
-const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, failNext: new Set() };
+const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], documents: [], documentBlobs: {}, documentFolders: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, failNext: new Set() };
 
 // Lets a test make one repository method throw once, to prove the API
 // survives an unexpected failure instead of crashing.
@@ -286,6 +286,43 @@ const ServiceRequestRepository = {
   },
 };
 
+// Uploaded documents: metadata, encrypted bytes and "not applicable" lists.
+const sameFolder = (a, k) => String(a.ownerId) === String(k.ownerId) && String(a.clientId || null) === String(k.clientId || null) && a.serviceId === k.serviceId;
+const DocumentRepository = {
+  async create(meta, encrypted) {
+    const d = { _id: oid(), status: 'uploaded', reviewNote: null, reviewedBy: null, createdAt: new Date(), updatedAt: new Date(), ...clone(meta), ownerId: String(meta.ownerId), clientId: meta.clientId ? String(meta.clientId) : null, ngoBranch: meta.ngoBranch ? String(meta.ngoBranch) : null };
+    state.documents.push(d); state.documentBlobs[d._id] = Buffer.from(encrypted); return clone(d);
+  },
+  async findById(id) { const d = byId(state.documents, id); return d ? clone(d) : null; },
+  async blob(id) { return state.documentBlobs[String(id)] || null; },
+  async listFolder(k) { return state.documents.filter(d => sameFolder(d, k)).map(clone); },
+  async countFolder(k) { return state.documents.filter(d => sameFolder(d, k)).length; },
+  async bytesForOwner(ownerId) { return state.documents.filter(d => d.ownerId === String(ownerId)).reduce((a, d) => a + d.size, 0); },
+  async update(id, fields) { const d = byId(state.documents, id); Object.assign(d, clone(fields), { updatedAt: new Date() }); if (fields.reviewedBy) d.reviewedBy = String(fields.reviewedBy); return clone(d); },
+  async remove(id) { state.documents = state.documents.filter(d => d._id !== String(id)); delete state.documentBlobs[String(id)]; },
+  async notApplicable(k) { const f = state.documentFolders.find(x => sameFolder(x, k)); return f ? [...f.notApplicable] : []; },
+  async setNotApplicable(k, key, value) {
+    let f = state.documentFolders.find(x => sameFolder(x, k));
+    if (!f) { f = { ownerId: String(k.ownerId), clientId: k.clientId ? String(k.clientId) : null, serviceId: k.serviceId, notApplicable: [] }; state.documentFolders.push(f); }
+    f.notApplicable = value ? [...new Set([...f.notApplicable, key])] : f.notApplicable.filter(x => x !== key);
+    return [...f.notApplicable];
+  },
+  async deleteByUser(userId) {
+    const mine = state.documents.filter(d => d.ownerId === String(userId));
+    mine.forEach(d => delete state.documentBlobs[d._id]);
+    state.documents = state.documents.filter(d => d.ownerId !== String(userId));
+    state.documentFolders = state.documentFolders.filter(f => f.ownerId !== String(userId));
+    return mine.length;
+  },
+  async deleteByClient(ownerId, clientId) {
+    const mine = state.documents.filter(d => d.ownerId === String(ownerId) && d.clientId === String(clientId));
+    mine.forEach(d => delete state.documentBlobs[d._id]);
+    state.documents = state.documents.filter(d => !mine.includes(d));
+    state.documentFolders = state.documentFolders.filter(f => !(f.ownerId === String(ownerId) && f.clientId === String(clientId)));
+    return mine.length;
+  },
+};
+
 // Account deletion: each fake removes the user's own records like deleteMany.
 const dropByUser = key => async userId => { const before = state[key].length; state[key] = state[key].filter(r => String(r.userId && r.userId._id ? r.userId._id : r.userId) !== String(userId)); return before - state[key].length; };
 SOSAlertRepository.deleteByUser = dropByUser('alerts');
@@ -306,6 +343,9 @@ function reset() {
   state.apptWatches = [];
   state.apptAlerts = [];
   state.serviceRequests = [];
+  state.documents = [];
+  state.documentBlobs = {};
+  state.documentFolders = [];
   for (const k of ['customers', 'trips', 'quotes', 'bookings']) state[k] = [];
   state.counters = {};
   state.failNext.clear();
@@ -333,6 +373,7 @@ function installAll() {
   replaceModule(projectFile('modules/appointments/repositories/AppointmentWatchRepository'), AppointmentWatchRepository);
   replaceModule(projectFile('modules/appointments/repositories/AppointmentAlertRepository'), AppointmentAlertRepository);
   replaceModule(projectFile('modules/appointments/repositories/ServiceRequestRepository'), ServiceRequestRepository);
+  replaceModule(projectFile('modules/appointments/repositories/DocumentRepository'), DocumentRepository);
   replaceModule(projectFile('modules/agency/repositories/AgencyRepository'), AgencyRepository);
   replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
@@ -340,4 +381,4 @@ function installAll() {
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());
 }
 
-module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, AgencyRepository, ROOT };
+module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyRepository, ROOT };

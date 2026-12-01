@@ -13,6 +13,7 @@ const historySchema = new mongoose.Schema({
 const serviceRequestSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   ngoBranch: { type: mongoose.Schema.Types.ObjectId, ref: 'NGOBranch', default: null, index: true },
+  clientId: { type: mongoose.Schema.Types.ObjectId, ref: 'AgencyClient', default: null }, // agency accounts: who it is for
   serviceId: { type: String, required: true },
   country: { type: String, required: true },
   location: { type: String, default: null },
