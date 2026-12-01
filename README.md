@@ -190,3 +190,7 @@ never returned by the API, and deleted with the watch.
 ## Mobile apps
 
 The traveller app is also packaged for Google Play and the App Store with Capacitor. See [mobile/README.md](mobile/README.md) for building, testing and publishing.
+
+## Going live
+
+See [docs/GO_LIVE.md](docs/GO_LIVE.md): what the code already handles, what needs the owner's accounts, and the deploy steps (Render Blueprint in `render.yaml`).

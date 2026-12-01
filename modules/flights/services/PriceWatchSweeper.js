@@ -5,7 +5,7 @@
 // cached fare data barely moves faster than that, and it keeps API use low.
 const PriceWatchRepository = require('../repositories/PriceWatchRepository');
 const PriceAlertRepository = require('../repositories/PriceAlertRepository');
-const { getSearch } = require('./context');
+const { getSearch, samplesBlocked } = require('./context');
 const { parseSearchQuery } = require('./query');
 const { decideAlert, alertText } = require('./priceRules');
 const { todayIso, addDays, daysBetween } = require('./time');
@@ -79,6 +79,7 @@ async function checkWatch(w, { search = getSearch(), now = new Date() } = {}) {
 }
 
 async function sweepOnce(opts = {}) {
+  if (!opts.search && samplesBlocked()) return []; // never alert on sample fares in production
   const due = await PriceWatchRepository.findDue(20, opts.now || new Date());
   const results = [];
   for (const w of due) {

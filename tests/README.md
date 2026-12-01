@@ -37,6 +37,7 @@ or `.env` file is needed.
 | `appointments.documents.unit.test.js` | Document checklist rules: file types by content, filing suggestions from names, missing and problem documents, expiry checks (6-month window), pack names |
 | `appointments.documents.api.test.js` | Uploads: checklist placement, type and size limits, encryption at rest, owner-only access, re-filing and not-needed lines, agent review in checklist order, branch scoping, removal with the account |
 | `appointments.agency.test.js` | Agency accounts: account type at sign-up and in Profile, client details and permission, clients private to one agency, per-client documents and requests, desk shows agency and client, higher limits, removal with the account |
+| `production.test.js` | Going live: required settings, readiness report (admins only, no values), first admin from settings, no sample fares in production |
 | `account.delete.api.test.js` | Deleting your own account: password confirmation, members only, every module's data removed, agency records unlinked, old token refused |
 | `app.data.test.js` | Traveller app: every emergency number has a source, core markets checked, audit corrections kept, hands-only CPR advice, phrases complete, no emoji, service worker caches every module, app served at `/app/` with the right security policy |
 | `desk.stream.test.js` | Live desk stream: staff only, an SOS reaches the right branch within a second, other branches get nothing, events carry no personal details, resolutions and incidents are streamed |

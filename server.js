@@ -16,6 +16,8 @@ const connectDB = require('./core/config/db');
 const { brand } = require('./core/config/brand');
 const { enabledModules } = require('./modules');
 const { version } = require('./package.json');
+const { checkConfig } = require('./core/config/production');
+const { authenticate, requireRole } = require('./core/middleware/auth');
 
 const app = express();
 // Behind a hosting proxy (Render, Codespaces): without this the rate limiter
@@ -83,6 +85,12 @@ app.get('/api/platform', (req, res) => res.json({
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
+// Is everything set up? Admins only; shows yes/no per setting, never values.
+app.get('/api/admin/readiness', authenticate, requireRole('admin'), (req, res) => {
+  const { checks } = checkConfig(process.env);
+  res.json({ production: process.env.NODE_ENV === 'production', ready: checks.every(c => c.ok || !c.required), checks });
+});
+
 // Unknown routes
 app.use((req, res) => res.status(404).json({ error: 'Not found' }));
 
@@ -103,7 +111,15 @@ app.use((err, req, res, next) => {
 
 // ── Boot ────────────────────────────────────────────────────────────────
 async function start() {
+  const { errors, warnings } = checkConfig(process.env);
+  warnings.forEach(w => console.warn('[config] ' + w));
+  if (errors.length && process.env.NODE_ENV === 'production') {
+    errors.forEach(e => console.error('[config] Missing: ' + e));
+    console.error('[config] Not starting: required settings are missing (see above).');
+    process.exit(1);
+  }
   await connectDB();
+  await require('./modules/accounts/services/bootstrapAdmin').bootstrapAdmin().catch(e => console.error('[bootstrap]', e.message));
   for (const m of modules) if (typeof m.start === 'function') m.start();
 
   const port = process.env.PORT || 4000;

@@ -1,0 +1,81 @@
+# Render Blueprint for the Tripwise API (travel-platform branch).
+# In Render: New > Blueprint, pick this repository and the travel-platform
+# branch. Render creates the service, generates the secrets marked
+# generateValue, and asks for the values marked sync: false.
+# The coursework service on main is not touched by this file.
+services:
+  - type: web
+    name: tripwise-api
+    runtime: node
+    branch: travel-platform
+    # Starter runs all the time. Free instances stop after 15 minutes idle,
+    # which would pause check-in alerts and price watches.
+    plan: starter
+    # Closest Render region to South Africa and Nigeria. Put the MongoDB Atlas
+    # cluster in the same area (AWS Frankfurt, eu-central-1).
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Required
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true
+      - key: APPOINTMENTS_WORKER_TOKEN
+        generateValue: true
+      # First admin, created once at start-up. Remove the password afterwards.
+      - key: BOOTSTRAP_ADMIN_NAME
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PHONE
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      # Brand
+      - key: BRAND_NAME
+        value: Tripwise
+      - key: BRAND_SHORT_NAME
+        value: Tripwise
+      - key: BRAND_TAGLINE
+        value: Find it. Book it. Travel safe.
+      - key: BRAND_COUNTRY
+        value: ZA
+      - key: BRAND_CURRENCY
+        value: ZAR
+      - key: BRAND_SUPPORT_EMAIL
+        sync: false
+      - key: BRAND_SUPPORT_PHONE
+        sync: false
+      # Sessions: staff 8 hours, travellers 30 days
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: JWT_EXPIRES_IN_TRAVELLER
+        value: 30d
+      # Flights (leave blank until you have them; search says "not connected")
+      - key: TRAVELPAYOUTS_TOKEN
+        sync: false
+      - key: TRAVELPAYOUTS_MARKER
+        sync: false
+      - key: DUFFEL_TOKEN
+        sync: false
+      - key: FX_RATES
+        value: '{"USD":18.0,"EUR":19.5,"GBP":23.0}'
+      - key: FLIGHT_WATCH_INTERVAL_HOURS
+        value: "6"
+      # Agency payments
+      - key: AGENCY_VAT_RATE
+        value: "0"
+      - key: AGENCY_BANK_DETAILS
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: PAYSTACK_WEBHOOK_SECRET
+        sync: false
+      - key: PUBLIC_APP_URL
+        sync: false

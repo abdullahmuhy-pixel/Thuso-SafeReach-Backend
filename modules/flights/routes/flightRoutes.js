@@ -9,7 +9,7 @@ const { validateParams } = require('../../../core/middleware/validators');
 const { brand } = require('../../../core/config/brand');
 const PriceWatchRepository = require('../repositories/PriceWatchRepository');
 const PriceAlertRepository = require('../repositories/PriceAlertRepository');
-const { getSearch } = require('../services/context');
+const { getSearch, samplesBlocked, NOT_CONNECTED } = require('../services/context');
 const { parseSearchQuery } = require('../services/query');
 const { todayIso, daysBetween } = require('../services/time');
 const { checkWatch } = require('../services/PriceWatchSweeper');
@@ -22,13 +22,14 @@ const SORTS = ['best', 'cheapest', 'fastest'];
 const searchLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false });
 
 const parse = input => parseSearchQuery(input, { defaultCurrency: brand().currency });
+const live = (req, res, next) => (samplesBlocked() ? res.status(503).json({ error: NOT_CONNECTED }) : next());
 
 router.get('/sources', (req, res) => {
   const s = getSearch();
   res.json({ demo: s.demo, sources: s.sources() });
 });
 
-router.get('/search', searchLimiter, async (req, res) => {
+router.get('/search', searchLimiter, live, async (req, res) => {
   const parsed = parse(req.query);
   if (!parsed.ok) return res.status(400).json({ error: parsed.error });
   const sort = SORTS.includes(req.query.sort) ? req.query.sort : 'best';
@@ -36,7 +37,7 @@ router.get('/search', searchLimiter, async (req, res) => {
   res.json(result);
 });
 
-router.get('/calendar', searchLimiter, async (req, res) => {
+router.get('/calendar', searchLimiter, live, async (req, res) => {
   const { origin, destination, month } = req.query;
   const currency = typeof req.query.currency === 'string' ? req.query.currency.toUpperCase() : brand().currency;
   if (![origin, destination].every(v => typeof v === 'string' && /^[A-Za-z]{3}$/.test(v))) {
@@ -68,7 +69,7 @@ function parseTarget(v) {
   return { ok: true, value: Math.round(v) };
 }
 
-router.post('/watches', authenticate, async (req, res) => {
+router.post('/watches', authenticate, live, async (req, res) => {
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : null;
   if (!body) return res.status(400).json({ error: 'Request body must be a JSON object' });
   const parsed = parse(body);

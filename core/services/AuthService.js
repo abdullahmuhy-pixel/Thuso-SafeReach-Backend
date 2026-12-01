@@ -32,7 +32,10 @@ class AuthService {
     return jwt.sign(
       { id: user._id.toString(), role: user.role },
       this.jwtSecret,
-      { expiresIn: this.jwtExpiresIn }
+      // Travellers stay signed in on their phone (SOS must work without a
+      // fresh sign-in); staff sessions stay short. Changing the password ends
+      // older sessions either way (passwordChangedAt check in auth middleware).
+      { expiresIn: user.role === 'member' ? (process.env.JWT_EXPIRES_IN_TRAVELLER || '30d') : this.jwtExpiresIn }
     );
   }
 
