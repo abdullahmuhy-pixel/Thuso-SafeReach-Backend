@@ -99,6 +99,14 @@ if (t) {
   ok(req.status === 201, 'booking request sent', `${req.status} ${req.body && req.body.error ? req.body.error : ''}`);
   const hotel = await call('POST', '/stays/requests', { token: t, body: { kind: 'hotel', consent: true, destination: 'Lagos', checkIn: inDays(30), checkOut: inDays(33), adults: 2, wants: ['breakfast'] } });
   ok(hotel.status === 201 && hotel.body.request.hotel.nights === 3, 'hotel request sent', `${hotel.status} ${hotel.body && (hotel.body.error || hotel.body.request.summary)}`);
+  // Hotel card checkout: price held, card form key issued (paying needs a person).
+  const pick = hs.status === 200 && hs.body.hotels[0];
+  if (pick) {
+    const co = await call('POST', '/stays/checkout', { token: t, body: { hotelId: pick.id, name: pick.name, destination: 'Lagos', checkIn: inDays(30), checkOut: inDays(33), adults: 2, currency: pick.price.currency,
+      guest: { firstName: 'Live', lastName: 'Check', email: 'livecheck@example.com' } } });
+    ok(co.status === 201 && /^pi_/.test(co.body.checkout.secretKey), 'hotel card checkout starts',
+      co.status === 201 ? `${pick.name}: ${co.body.checkout.currency} ${(co.body.checkout.amountCents / 100).toFixed(2)} held (shown ${pick.price.amount}), card form ${co.body.checkout.publicKey}` : `${co.status} ${co.body && co.body.error}`);
+  }
   const car = await call('POST', '/stays/requests', { token: t, body: { kind: 'car', consent: true, pickupLocation: 'Cape Town Airport', pickupDate: inDays(30), pickupTime: '10:00', returnDate: inDays(34), returnTime: '11:00', driverAge: 30 } });
   ok(car.status === 201 && car.body.request.car.days === 5, 'car hire request sent', `${car.status} ${car.body && (car.body.error || car.body.request.summary)}`);
   if (hotel.status === 201) {
