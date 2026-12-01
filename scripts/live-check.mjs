@@ -25,7 +25,7 @@ ok(health.status === 200 && health.body.status === 'ok', 'health');
 const platform = await call('GET', '/platform');
 ok(platform.status === 200 && platform.body.brand.name === 'Boardright', 'brand is Boardright', platform.body && platform.body.brand && platform.body.brand.name);
 ok(platform.status === 200 && ['accounts', 'safety', 'flights', 'appointments', 'agency', 'stays'].every(m => platform.body.modules.some(x => x.id === m)), 'all modules on');
-for (const page of ['/app/', '/app/privacy.html', '/app/desk.html']) {
+for (const page of ['/', '/terms', '/privacy', '/app/', '/app/privacy.html', '/app/desk.html']) {
   const r = await fetch(SITE + page);
   ok(r.status === 200, 'page ' + page, r.status);
 }
