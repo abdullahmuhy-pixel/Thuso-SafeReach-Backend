@@ -157,8 +157,13 @@ jobs:
   # Opens the iPhone app in a simulator and prints a screenshot into the log.
   # Best effort: GitHub's Mac runners are sometimes cancelled or very slow to
   # boot a simulator, so this job reports but never blocks a release.
+  # Opens the app on an iPhone simulator. Manual runs only: GitHub's Mac
+  # machines are often busy, and a job left waiting gets cancelled, which
+  # failed the whole run and sent a false alarm. The ios job above still
+  # builds the iPhone app on every push.
   ios-smoke:
     needs: checks
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 30
     continue-on-error: true
