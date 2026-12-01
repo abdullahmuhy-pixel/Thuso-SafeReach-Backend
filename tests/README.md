@@ -6,7 +6,7 @@ Run everything with:
 npm test
 ```
 
-CircleCI runs the same command on every push to `main` (see `.circleci/config.yml`).
+CircleCI runs the same command on every push to every branch (see `.circleci/config.yml`).
 The tests use Node's built-in test runner — no extra packages needed.
 
 ## How they work
@@ -28,6 +28,7 @@ or `.env` file is needed.
 | `admin.api.test.js` | Accounts, roles, branches, deactivate/reactivate, password reset |
 | `twofactor.api.test.js` | Two-step login, recovery codes, replay and brute-force protection, resets |
 | `errors.api.test.js` | Malformed input and internal failures never crash the server or leak internals |
+| `platform.api.test.js` | Brand settings, module registry rules (unique paths, mount order, `MODULES` switch), `GET /api/platform`, old SafeReach paths still answering |
 | `models.test.js` | Mongoose schema rules and that secrets are never serialised (needs no database) |
 
 ## Not covered

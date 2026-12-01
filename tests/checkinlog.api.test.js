@@ -3,7 +3,7 @@
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { fakes, state, addUser, startApp } = require('./helpers/setup');
-const { sweepOnce } = require('../services/CheckInSweeper');
+const { sweepOnce } = require('../modules/safety/services/CheckInSweeper');
 
 let app;
 before(async () => { app = await startApp(); });

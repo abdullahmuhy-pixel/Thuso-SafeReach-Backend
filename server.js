@@ -1,24 +1,20 @@
-// server.js — Thuso SafeReach backend entry point (WIL 3, XADAD7112/w, Task 2)
+// server.js — Thuso Travel platform API.
+// Grew out of the Thuso SafeReach backend (WIL 3, XADAD7112/w, Task 2); the
+// SafeReach features now live in modules/safety as one product line among several.
 require('dotenv').config();
 
 const express = require('express');
 // Must load before any route runs: forwards async handler errors to the
 // central error handler below instead of crashing the process.
-require('./middleware/asyncErrors');
+require('./core/middleware/asyncErrors');
 const helmet = require('helmet');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
 
-const connectDB = require('./config/db');
-const CheckInSweeper = require('./services/CheckInSweeper');
-
-const authRoutes = require('./routes/authRoutes');
-const coordinatorAuthRoutes = require('./routes/coordinatorAuthRoutes');
-const checkinRoutes = require('./routes/checkinRoutes');
-const sosRoutes = require('./routes/sosRoutes');
-const incidentRoutes = require('./routes/incidentRoutes');
-const coordinatorRoutes = require('./routes/coordinatorRoutes');
-const adminRoutes = require('./routes/adminRoutes');
+const connectDB = require('./core/config/db');
+const { brand } = require('./core/config/brand');
+const { enabledModules } = require('./modules');
+const { version } = require('./package.json');
 
 const app = express();
 // Behind a hosting proxy (Render, Codespaces): without this the rate limiter
@@ -47,7 +43,7 @@ app.use(cors({
 app.use(express.json({ limit: '100kb' }));
 
 // General API rate limit — DDoS / brute-force mitigation. Login routes have
-// their own tighter limiter (see routes/authRoutes.js).
+// their own tighter limiter (see modules/accounts/routes/authRoutes.js).
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
@@ -55,14 +51,19 @@ app.use(rateLimit({
   legacyHeaders: false,
 }));
 
-// ── Routes ──────────────────────────────────────────────────────────────
-app.use('/api/auth', authRoutes);
-app.use('/api/coordinator/auth', coordinatorAuthRoutes);
-app.use('/api/checkin', checkinRoutes);
-app.use('/api/sos', sosRoutes);
-app.use('/api/incidents', incidentRoutes);
-app.use('/api/coordinator', coordinatorRoutes);
-app.use('/api/admin', adminRoutes);
+// ── Routes: every enabled module mounts its own routers ─────────────────
+const modules = enabledModules();
+for (const m of modules) {
+  for (const [path, router] of m.mounts) app.use(path, router);
+}
+
+// What the web app needs to draw itself: business name and which product
+// lines are switched on (it hides navigation for disabled modules).
+app.get('/api/platform', (req, res) => res.json({
+  brand: brand(),
+  version,
+  modules: modules.map(({ id, name, description }) => ({ id, name, description })),
+}));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
@@ -87,10 +88,10 @@ app.use((err, req, res, next) => {
 // ── Boot ────────────────────────────────────────────────────────────────
 async function start() {
   await connectDB();
-  CheckInSweeper.start();
+  for (const m of modules) if (typeof m.start === 'function') m.start();
 
   const port = process.env.PORT || 4000;
-  app.listen(port, () => console.log(`[server] Thuso SafeReach backend running on port ${port}`));
+  app.listen(port, () => console.log(`[server] ${brand().name} API running on port ${port} — modules: ${modules.map(m => m.id).join(', ')}`));
 }
 
 // Only boot (database + sweeper + listener) when run directly with

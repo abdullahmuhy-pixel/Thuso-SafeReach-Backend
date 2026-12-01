@@ -1,7 +1,7 @@
-// Unit tests for the whitelist validators (middleware/validators.js).
+// Unit tests for the whitelist validators (core/middleware/validators.js).
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { isValid, validateBody, validateParams } = require('../middleware/validators');
+const { isValid, validateBody, validateParams } = require('../core/middleware/validators');
 
 // Minimal stand-ins for Express's req/res so the middleware can run on its own.
 function run(mw, req) {

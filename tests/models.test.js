@@ -8,7 +8,7 @@ let mongoose = null;
 try { mongoose = require('mongoose'); } catch (e) { /* not installed */ }
 
 describe('User model', { skip: mongoose ? false : 'mongoose is not installed' }, () => {
-  const User = mongoose ? require('../models/User') : null;
+  const User = mongoose ? require('../modules/accounts/models/User') : null;
   const valid = { fullName: 'Jane Doe', phoneNumber: '+27821230001', passwordHash: 'hash' };
 
   it('applies sensible defaults', () => {

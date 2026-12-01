@@ -132,7 +132,7 @@ describe('member records', () => {
 });
 
 describe('missed check-ins are routed by branch as well', () => {
-  const sweeper = require('../services/CheckInSweeper');
+  const sweeper = require('../modules/safety/services/CheckInSweeper');
   const origLog = console.log;
   before(() => { console.log = () => {}; });
   after(() => { console.log = origLog; });

@@ -13,8 +13,8 @@ require('dotenv').config();
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const User = require('../models/User');
-const NGOBranch = require('../models/NGOBranch');
+const User = require('../modules/accounts/models/User');
+const NGOBranch = require('../modules/accounts/models/NGOBranch');
 
 const SEED_BRANCH = { branchName: 'Thuso Johannesburg CBD', region: 'Gauteng' };
 

@@ -1,9 +1,9 @@
-// Unit tests for the 2FA building blocks (services/TotpService.js), checked
+// Unit tests for the 2FA building blocks (core/services/TotpService.js), checked
 // against the official RFC 4226 / RFC 6238 test vectors.
 process.env.JWT_SECRET = 'test-only-secret-not-used-anywhere-else';
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const Totp = require('../services/TotpService');
+const Totp = require('../core/services/TotpService');
 const { base32Encode, base32Decode, hotp } = Totp._internals;
 
 // The RFC test secret is the ASCII string "12345678901234567890".

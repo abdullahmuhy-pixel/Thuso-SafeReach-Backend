@@ -11,8 +11,8 @@ const fakes = require('./fakes');
 fakes.installAll();
 
 const jwt = require('jsonwebtoken');
-const AuthService = require('../../services/AuthService');
-const TotpService = require('../../services/TotpService');
+const AuthService = require('../../core/services/AuthService');
+const TotpService = require('../../core/services/TotpService');
 
 let phoneSeq = 1;
 const nextPhone = () => '+2782000' + String(phoneSeq++).padStart(4, '0');

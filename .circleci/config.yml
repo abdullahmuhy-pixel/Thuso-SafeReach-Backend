@@ -14,7 +14,4 @@ jobs:
 workflows:
   backend-ci:
     jobs:
-      - build-and-test:
-          filters:
-            branches:
-              only: main
+      - build-and-test

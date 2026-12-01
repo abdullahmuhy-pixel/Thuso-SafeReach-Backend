@@ -77,7 +77,7 @@ describe('resolving alerts and reviewing incidents', () => {
 });
 
 describe('CheckInSweeper', () => {
-  const sweeper = require('../services/CheckInSweeper');
+  const sweeper = require('../modules/safety/services/CheckInSweeper');
   const origLog = console.log;
   before(() => { console.log = () => {}; });
   after(() => { console.log = origLog; });

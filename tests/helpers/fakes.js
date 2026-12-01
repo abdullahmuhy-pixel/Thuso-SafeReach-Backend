@@ -149,13 +149,13 @@ const projectFile = rel => require.resolve(path.join(ROOT, rel));
 const packageFile = name => require.resolve(name, { paths: [ROOT] });
 
 function installAll() {
-  replaceModule(projectFile('repositories/UserRepository'), UserRepository);
-  replaceModule(projectFile('repositories/BranchRepository'), BranchRepository);
-  replaceModule(projectFile('repositories/SOSAlertRepository'), SOSAlertRepository);
-  replaceModule(projectFile('repositories/IncidentRepository'), IncidentRepository);
-  replaceModule(projectFile('repositories/CheckInRepository'), CheckInRepository);
-  replaceModule(projectFile('services/NotificationDispatcher'), NotificationDispatcher);
-  replaceModule(projectFile('config/db'), async () => {});
+  replaceModule(projectFile('modules/accounts/repositories/UserRepository'), UserRepository);
+  replaceModule(projectFile('modules/accounts/repositories/BranchRepository'), BranchRepository);
+  replaceModule(projectFile('modules/safety/repositories/SOSAlertRepository'), SOSAlertRepository);
+  replaceModule(projectFile('modules/safety/repositories/IncidentRepository'), IncidentRepository);
+  replaceModule(projectFile('modules/safety/repositories/CheckInRepository'), CheckInRepository);
+  replaceModule(projectFile('core/notifications/NotificationDispatcher'), NotificationDispatcher);
+  replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
   // 127.0.0.1; they are a library concern, not something we are testing here.
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());

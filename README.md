@@ -1,9 +1,22 @@
-# Thuso SafeReach — Backend (WIL 3, XADAD7112/w, Task 2)
+# Thuso Travel — platform API
 
-Backend for the Thuso SafeReach travel safety system, built for the fictional
-NGO Thuso Travel Safety Network. It is a REST API (Node.js, Express, MongoDB
-Atlas) that sits behind two web pages in this repository: the member app
-(`index.html`, a PWA) and the coordinator/admin dashboard (`coordinator.html`).
+Backend for **Thuso Travel**, a travel and tourism agency platform. One API
+serves every product line:
+
+| Module | What it does | Status |
+|---|---|---|
+| Accounts | Traveller and staff accounts, roles, branches, two-factor sign-in | Live |
+| SafeReach (safety) | Check-in timers, SOS, incident reports, coordinator response desk | Live |
+| Flights | Cheapest-fare search, fare calendar, price-drop alerts | Next |
+| Appointments | Alerts when visa, ID and passport appointment slots open | Planned |
+| Agency | Trips, quotes, bookings, payments, customer records | Planned |
+
+The business name lives in `.env` (`BRAND_NAME`), so renaming is a settings
+change. The full plan is in [`docs/PLATFORM.md`](docs/PLATFORM.md).
+
+This repository started as the Thuso SafeReach backend for WIL 3
+(XADAD7112/w, Task 2). The `main` branch keeps that submission exactly as
+marked; the platform work happens on the `travel-platform` branch.
 
 ## Live system
 
@@ -17,12 +30,12 @@ The API runs on a free Render instance that sleeps when idle, so the first
 request after a quiet period can take up to a minute. No sign-in details are
 kept in this repository.
 
-## What it does
+## What SafeReach does
 
 - Members register, start a check-in timer, send an SOS (button or shake) and
   log incidents.
 - If a check-in runs out unconfirmed, the server raises an SOS alert by itself
-  (`services/CheckInSweeper.js`, every 30 seconds).
+  (`modules/safety/services/CheckInSweeper.js`, every 30 seconds).
 - Coordinators see and resolve alerts and review incidents for their branch.
 - Admins also manage accounts, roles, branches, deactivation, password resets
   and two-factor resets.
@@ -30,14 +43,31 @@ kept in this repository.
 
 ## Structure and design patterns
 
+```
+server.js            security middleware, mounts every enabled module, error handler
+core/                shared by all modules
+  config/            db.js, brand.js
+  middleware/        auth (JWT + roles), validators, async error forwarding
+  services/          AuthService, TotpService
+  notifications/     NotificationService (strategy) + SMS/push senders + dispatcher
+modules/
+  index.js           module registry (MODULES=… in .env switches modules on/off)
+  accounts/          routes, repositories, models, services for users and branches
+  safety/            SafeReach: check-ins, SOS, incidents, coordinator desk, sweeper
+seed/  tests/  docs/
+index.html, coordinator.html, website.html, api.js, sw.js   current web pages (GitHub Pages)
+```
+
+Each module is a folder that exports `{ id, name, description, required, mounts, start }`.
+Adding a product line means adding a folder and one line in `modules/index.js`.
+
 | Pattern | Where it lives |
 |---|---|
-| Repository | `repositories/` — routes never touch Mongoose models directly |
-| Strategy | `services/NotificationService.js` with `SMSNotifier.js` and `PushNotifier.js` |
-| Singleton | `services/AuthService.js` |
+| Module registry | `modules/index.js` — `server.js` never lists routes by hand |
+| Repository | `modules/*/repositories/` — routes never touch Mongoose models directly |
+| Strategy | `core/notifications/NotificationService.js` with `SMSNotifier.js` and `PushNotifier.js` |
+| Singleton | `core/services/AuthService.js` |
 | Observer (replaced) | The dashboard polls every 15 seconds instead of subscribing to events |
-
-Other folders: `routes/`, `middleware/`, `models/`, `config/`, `seed/`, `tests/`.
 
 ## Setup
 
@@ -60,15 +90,16 @@ sign-in.
 npm test
 ```
 
-The automated suite (142 tests) starts the real Express app and sends real
+The automated suite starts the real Express app and sends real
 HTTP requests, with in-memory repositories instead of a database, so it needs
 no database and no secrets. It uses Node's built-in test runner. It covers
 validation, accounts and sessions, check-ins, SOS, incidents, coordinator and
-admin features, branch scoping, two-factor login and error handling. See
+admin features, branch scoping, two-factor login, error handling and the
+platform layer (brand, module registry, `/api/platform`). See
 `tests/README.md`.
 
-CircleCI runs `npm test` on every push to `main` (`.circleci/config.yml`).
-Render redeploys the API and GitHub Pages republishes the pages.
+CircleCI runs `npm test` on every push to every branch (`.circleci/config.yml`).
+Only pushes to `main` redeploy the API on Render and republish the pages.
 
 ## Accounts
 
@@ -89,6 +120,7 @@ Render redeploys the API and GitHub Pages republishes the pages.
 | Incidents | `POST /api/incidents`, `GET /mine`; `GET /api/incidents`, `PATCH /:id/review` | Member; coordinator, admin |
 | Dashboard | `GET /api/coordinator/dashboard`, `/members` | Coordinator, admin |
 | Admin | `/api/admin/users` (create, role, active, branch, reset-password, reset-2fa), `/api/admin/branches` | Admin |
+| Platform | `GET /api/platform` (brand name and enabled modules) | Public |
 | Health | `GET /api/health` | Public |
 
 ## Security notes
