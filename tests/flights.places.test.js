@@ -32,6 +32,14 @@ describe('place suggestions', () => {
     assert.match(urls[0], /types\[\]=city&types\[\]=airport/);
   });
 
+  it('drop matches that only fit in another language', async () => {
+    const p = createPlaces({ fetchImpl: reply([...LAGOS, { type: 'city', code: 'IGT', name: 'Magas', country_name: 'Russia' }]) });
+    const r = await p.search('lagos');
+    assert.deepEqual(r.places.map(x => x.code), ['LOS', 'LOS']);
+    const cape = await createPlaces({ fetchImpl: reply([{ type: 'city', code: 'CPT', name: 'Cape Town', country_name: 'South Africa' }]) }).search('town');
+    assert.equal(cape.places[0].code, 'CPT'); // a later word of the name counts
+  });
+
   it('cache an answer for the same term', async () => {
     let calls = 0;
     const p = createPlaces({ fetchImpl: async () => { calls += 1; return reply(LAGOS)(); } });

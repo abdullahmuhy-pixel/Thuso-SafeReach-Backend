@@ -96,6 +96,15 @@ function searchBuiltIn(term) {
   return BUILT_IN.map(p => [score(p), p]).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0]).map(([, p]) => p).slice(0, LIMIT);
 }
 
+// The source also matches names in other languages ("lagos" brings Magas and
+// Caticlan). Keep places whose English name, city or code matches what was
+// typed, unless that leaves nothing.
+function relevant(list, term) {
+  const t = norm(term);
+  const hit = list.filter(p => norm(p.code) === t || [p.name, p.city].some(x => norm(x).split(/[\s,.'-]+/).some(w => w.startsWith(t)) || norm(x).startsWith(t)));
+  return hit.length ? hit : list;
+}
+
 // A typed IATA code should come first even when the source ranks it lower.
 function rank(list, term) {
   const code = term.toUpperCase();
@@ -128,7 +137,7 @@ function createPlaces({ fetchImpl = globalThis.fetch, timeoutMs = 4000, now = ()
       if (!res.ok) throw new Error(`autocomplete ${res.status}`);
       const body = await res.json();
       if (!Array.isArray(body)) throw new Error('autocomplete: unexpected answer');
-      places = rank(body.map(fromSource).filter(Boolean), term);
+      places = rank(relevant(body.map(fromSource).filter(Boolean), term), term);
     } catch (e) {
       console.warn(`[flights] place suggestions unavailable, using the built-in list: ${e.message}`);
       places = rank(searchBuiltIn(term), term);
