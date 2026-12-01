@@ -110,7 +110,9 @@ describe('health check and the API rate limit', () => {
     const r = await fetch(app.base + '/api/platform');
     await r.arrayBuffer();
     assert.equal(r.status, 200);
-    const policy = r.headers.get('ratelimit-limit') || (r.headers.get('ratelimit-policy') || '').split(';')[0];
-    assert.ok(Number(policy) >= 1000, 'limit ' + policy);
+    // express-rate-limit sends either RateLimit-Limit: N or RateLimit: limit=N, ...
+    const h = r.headers.get('ratelimit-limit') || r.headers.get('ratelimit') || r.headers.get('ratelimit-policy') || '';
+    const limit = Number((h.match(/limit=(\d+)/) || h.match(/^(\d+)/) || [])[1]);
+    assert.ok(limit >= 1000, 'limit header: ' + JSON.stringify(Object.fromEntries(r.headers)));
   });
 });
