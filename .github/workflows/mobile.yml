@@ -90,7 +90,7 @@ jobs:
         working-directory: mobile
         run: |
           echo "--- console ---"; grep -iE "error|uncaught|failed" smoke-android-log.txt | head -40 || true
-          convert smoke-android.png -resize 360x -quality 70 smoke-small.jpg
+          ffmpeg -loglevel error -y -i smoke-android.png -vf scale=360:-1 -q:v 6 smoke-small.jpg || cp smoke-android.png smoke-small.jpg
           echo "SMOKE_IMG_BEGIN"; base64 -w 0 smoke-small.jpg; echo; echo "SMOKE_IMG_END"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -140,7 +140,9 @@ jobs:
           DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k in sorted(d, reverse=True) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')))")
           xcrun simctl boot "$DEVICE"
           xcrun simctl bootstatus "$DEVICE" -b
-          xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/App.app
+          APP=$(find build/Build/Products -maxdepth 2 -name '*.app' -type d | head -1)
+          echo "Installing $APP"
+          xcrun simctl install "$DEVICE" "$APP"
           xcrun simctl launch "$DEVICE" "$(node -p "require('./capacitor.config.json').appId")"
           sleep 25
           xcrun simctl io "$DEVICE" screenshot smoke-ios.png
