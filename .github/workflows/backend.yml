@@ -1,0 +1,19 @@
+# Runs the API test suite on GitHub as well as CircleCI, so test output is
+# readable from GitHub (gh run view --log).
+name: Backend tests
+
+on:
+  push:
+    branches: [travel-platform]
+    paths-ignore: ['mobile/**', 'docs/**', '**/*.md']
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test

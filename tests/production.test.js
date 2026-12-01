@@ -58,8 +58,9 @@ describe('live server', () => {
     assert.equal((await bootstrapAdmin(env, quiet)).created, true);
     assert.equal(state.users[0].role, 'admin');
     assert.equal((await bootstrapAdmin(env, quiet)).created, false);
-    const login = await app.api('POST', '/api/auth/login', { body: { phoneNumber: '+27821234567', password: 'Passw0rd!' } });
-    assert.equal(login.status, 200);
+    // Staff sign in on the staff route (2FA set-up follows on first sign-in).
+    const login = await app.api('POST', '/api/coordinator/auth/login', { body: { phoneNumber: '+27821234567', password: 'Passw0rd!' } });
+    assert.equal(login.status, 200, JSON.stringify(login.body));
   });
 
   it('shows the readiness report to admins only, without values', async () => {
