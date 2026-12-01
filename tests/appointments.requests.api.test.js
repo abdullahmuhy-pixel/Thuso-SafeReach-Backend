@@ -19,10 +19,13 @@ describe('service catalogue', () => {
     assert.ok(all.body.countries.find(c => c.code === 'NG' && c.status === 'live'));
     const ng = await app.api('GET', '/api/appointments/services?country=ng');
     assert.ok(ng.body.services.length >= 7);
-    assert.ok(ng.body.services.every(s => s.country === 'NG'));
+    assert.ok(ng.body.services.every(s => s.country === 'NG' || (s.alsoIn || []).includes('NG')));
     assert.equal((await app.api('GET', '/api/appointments/services?country=XX')).status, 400);
     const za = await app.api('GET', '/api/appointments/services?country=ZA');
-    assert.ok(za.body.services.length >= 7 && za.body.services.every(x => x.country === 'ZA'));
+    assert.ok(za.body.services.filter(x => x.country === 'ZA').length >= 7);
+    assert.ok(za.body.services.every(x => x.country === 'ZA' || x.alsoIn.includes('ZA')));
+    const gb = await app.api('GET', '/api/appointments/services?country=GB');
+    assert.ok(gb.body.services.some(x => x.id === 'gb_driving_test'));
     assert.equal((await app.api('GET', '/api/appointments/services/ng_nin')).body.service.free, true);
     assert.equal((await app.api('GET', '/api/appointments/services/nope')).status, 404);
   });
@@ -70,6 +73,13 @@ describe('traveller requests', () => {
     assert.equal(r.status, 201, JSON.stringify(r.body));
     assert.equal(r.body.request.country, 'ZA');
     assert.equal((await ask(m.token, { serviceId: 'za_uk_visa', location: 'Lagos' })).status, 400);
+  });
+
+  it('are refused for services you must book yourself', async () => {
+    const m = await addUser();
+    const r = await ask(m.token, { serviceId: 'gb_driving_test' });
+    assert.equal(r.status, 400);
+    assert.match(r.body.error, /book this service yourself/);
   });
 
   it('need the restriction acknowledgement for US visas', async () => {

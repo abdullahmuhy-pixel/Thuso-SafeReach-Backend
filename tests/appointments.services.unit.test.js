@@ -1,7 +1,7 @@
 // Service catalogue and assisted-booking rules (pure functions, no server).
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
-const { SERVICES, COUNTRIES, CATEGORIES, byId } = require('../modules/appointments/services/serviceCatalog');
+const { SERVICES, COUNTRIES, CATEGORIES, byId, publicServices } = require('../modules/appointments/services/serviceCatalog');
 const { validateRequest, validateUpdate, travellerView, isDate, TRANSITIONS } = require('../modules/appointments/services/requests');
 
 const TODAY = '2026-12-01';
@@ -13,7 +13,9 @@ describe('service catalogue', () => {
     for (const s of SERVICES) {
       assert.ok(COUNTRIES[s.country], s.id);
       assert.ok(CATEGORIES[s.category], s.id);
-      assert.ok(s.modes.length && s.modes.every(m => ['alerts', 'assisted'].includes(m)), s.id);
+      assert.ok(s.modes.length && s.modes.every(m => ['alerts', 'assisted', 'guide'].includes(m)), s.id);
+      assert.ok(!(s.modes.includes('guide') && s.modes.includes('assisted')), s.id);
+      for (const c of s.alsoIn || []) assert.ok(COUNTRIES[c] && c !== s.country, s.id);
       assert.ok(['high', 'medium', 'low'].includes(s.demand), s.id);
     }
   });
@@ -43,6 +45,18 @@ describe('service catalogue', () => {
     assert.deepEqual(byId('za_us_visa').locations, ['Johannesburg', 'Cape Town']); // Durban ended 1 Aug 2026
   });
 
+  it('covers the UK, and never offers to book where the law forbids it', () => {
+    const gb = publicServices('GB').map(s => s.id);
+    for (const id of ['gb_passport_urgent', 'gb_driving_test', 'gb_ukvcas', 'gb_life_in_uk_test', 'gb_za_passport', 'gb_za_civic', 'ng_passport_abroad']) assert.ok(gb.includes(id), id);
+    assert.equal(COUNTRIES.GB.status, 'live');
+    // Booking a UK driving test for someone else is illegal since 12 May 2026;
+    // UK immigration services need a regulated adviser.
+    for (const id of ['gb_driving_test', 'gb_ukvcas']) assert.deepEqual(byId(id).modes, ['guide'], id);
+    assert.equal(validateRequest(ok({ serviceId: 'gb_driving_test' }), TODAY).ok, false);
+    // UK visa help from abroad covers logistics only and says so.
+    for (const id of ['ng_uk_visa', 'za_uk_visa', 'gb_ukvcas']) assert.ok(byId(id).notes.some(n => /Immigration Advice Authority/.test(n)), id);
+  });
+
   it('marks systems that must be booked on the traveller\'s own profile', () => {
     for (const s of SERVICES) assert.ok(s.bookWith === undefined || s.bookWith === 'you', s.id);
     assert.equal(byId('za_smart_id_passport').bookWith, 'you');
@@ -53,8 +67,10 @@ describe('service catalogue', () => {
     assert.equal(byId('ng_nin').free, true);
     assert.equal(byId('za_dirco_legalisation').free, true);
     for (const s of SERVICES) {
-      const all = [s.summary, ...s.weDo, ...s.notes].join(' ').toLowerCase();
-      assert.ok(!/guarantee|fast[- ]?track|skip the queue/.test(all), s.id);
+      // What we offer never mentions speed or guarantees. ("Fast Track" may
+      // appear as the name of an official service, so only weDo is checked for it.)
+      assert.ok(!/guarantee|faster|fast[- ]?track|skip the queue|priority/i.test(s.weDo.join(' ')), s.id);
+      assert.ok(!/guarantee/i.test([s.summary, ...s.notes].join(' ')), s.id);
     }
   });
 });

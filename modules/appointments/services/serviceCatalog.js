@@ -6,6 +6,10 @@
 //             open (automated; Spain today)
 //   assisted  the traveller asks, an agent books through the official system
 //             for them and tracks it (works for any service)
+//   guide     we explain the official process and the traveller books it
+//             themselves. Used where the law says only the applicant may book
+//             (UK driving tests) or where helping is regulated (UK immigration
+//             advice and services may only be given by regulated advisers).
 //
 // bookWith: 'you' marks systems where the booking must be made on the
 // traveller's own profile (linked to their ID number, email or phone). The
@@ -15,15 +19,18 @@
 // - every service lists official sources with the date they were checked;
 // - official fees are always paid on the official portal, never to us, and
 //   our own fee is quoted separately;
-// - we never promise faster processing or special access. Several agencies
+// - we never promise faster processing or special access;
+// - alsoIn lists other countries whose page should show the service (for
+//   example Nigerian passports for Nigerians living in the UK). Several agencies
 //   (Nigeria Immigration Service, NIMC) warn the public against agents who do.
 const CHECKED = '2026-12-01';
+const UK_ADVICE = 'We are not regulated UK immigration advisers, so we do not advise on which visa to choose or how to answer the application. Use GOV.UK or an adviser regulated by the Immigration Advice Authority for that.';
 
 const COUNTRIES = {
   ES: { code: 'ES', name: 'Spain', status: 'live' },
   NG: { code: 'NG', name: 'Nigeria', status: 'live' },
   ZA: { code: 'ZA', name: 'South Africa', status: 'live' },
-  GB: { code: 'GB', name: 'United Kingdom', status: 'coming' },
+  GB: { code: 'GB', name: 'United Kingdom', status: 'live' },
 };
 
 const CATEGORIES = {
@@ -75,7 +82,7 @@ const SERVICES = [
     locations: [],
   },
   {
-    id: 'ng_passport_abroad', country: 'NG', category: 'id_documents', demand: 'medium',
+    id: 'ng_passport_abroad', country: 'NG', alsoIn: ['GB', 'ZA', 'ES'], category: 'id_documents', demand: 'medium',
     name: 'Nigerian passport renewal for Nigerians abroad',
     authority: 'Nigeria Immigration Service (NIS) and Nigerian missions',
     modes: ['assisted'],
@@ -149,10 +156,10 @@ const SERVICES = [
     summary: 'Apply and pay online on GOV.UK, then book biometrics at a UK visa application centre run by VFS Global.',
     officialFee: 'The visa fee (and the Immigration Health Surcharge where it applies) is paid online to the UK government.',
     officialUrl: 'https://www.gov.uk/apply-to-come-to-the-uk',
-    weDo: ['Help you choose the right visa and prepare the online application', 'Book your biometrics appointment at the centre you prefer', 'Check your supporting documents before submission'],
+    weDo: ['Book your biometrics appointment at the centre you prefer', 'Give you the official GOV.UK checklist for your visa type and check your documents are complete and readable', 'Remind you of the appointment and what to bring'],
     youDo: ['Pay the UK government fees in your own name', 'Attend the biometrics appointment in person'],
     documents: ['Valid passport', 'Supporting documents for your visa type', 'Appointment confirmation'],
-    notes: ['UK visa centres in Nigeria moved from TLScontact to VFS Global between 2024 and 2025.'],
+    notes: ['UK visa centres in Nigeria moved from TLScontact to VFS Global between 2024 and 2025.', UK_ADVICE],
     sources: [
       { title: 'GOV.UK: Apply to come to the UK', url: 'https://www.gov.uk/apply-to-come-to-the-uk', checkedOn: CHECKED },
       { title: 'VFS Global: UK visa services in Nigeria', url: 'https://visa.vfsglobal.com/nga/en/gbr/', checkedOn: CHECKED },
@@ -278,10 +285,10 @@ const SERVICES = [
     summary: 'Apply and pay online on GOV.UK, then book biometrics at a UK visa application centre run by VFS Global.',
     officialFee: 'The visa fee (and the Immigration Health Surcharge where it applies) is paid online to the UK government.',
     officialUrl: 'https://www.gov.uk/apply-to-come-to-the-uk',
-    weDo: ['Help you choose the right visa and prepare the online application', 'Book your biometrics appointment at the centre you prefer', 'Check your supporting documents before submission'],
+    weDo: ['Book your biometrics appointment at the centre you prefer', 'Give you the official GOV.UK checklist for your visa type and check your documents are complete and readable', 'Remind you of the appointment and what to bring'],
     youDo: ['Pay the UK government fees in your own name', 'Attend the biometrics appointment in person'],
     documents: ['Valid passport', 'Supporting documents for your visa type', 'Appointment confirmation'],
-    notes: ['Most successful UK visa applications from 25 February 2026 receive an eVisa instead of a sticker in the passport.'],
+    notes: ['Most successful UK visa applications from 25 February 2026 receive an eVisa instead of a sticker in the passport.', UK_ADVICE],
     sources: [
       { title: 'GOV.UK: Apply to come to the UK', url: 'https://www.gov.uk/apply-to-come-to-the-uk', checkedOn: CHECKED },
       { title: 'VFS Global: UK visa services in South Africa', url: 'https://www.vfsglobal.com/en/pdf/media-releases/2024/MR-UK-in-SA.pdf', checkedOn: CHECKED },
@@ -306,12 +313,114 @@ const SERVICES = [
     ],
     locations: ['Johannesburg', 'Cape Town'],
   },
+  // ── United Kingdom ──────────────────────────────────────────────────────
+  {
+    id: 'gb_passport_urgent', country: 'GB', category: 'id_documents', demand: 'high',
+    name: 'British passport urgently (1 week Fast Track or 1 day Premium)',
+    authority: 'HM Passport Office',
+    modes: ['assisted'], bookWith: 'you',
+    summary: 'For renewals, replacements and some changes, HM Passport Office offers two urgent services with an appointment at a passport office. Appointments are booked on GOV.UK as part of your own application.',
+    officialFee: 'Set in law and paid to HM Passport Office when you apply. GOV.UK lists the current fees.',
+    officialUrl: 'https://www.gov.uk/get-a-passport-urgently',
+    weDo: ['Check with you which urgent service your application qualifies for', 'Find the earliest appointment together with you at a passport office you can reach', 'Check your documents and photo before the appointment'],
+    youDo: ['Apply and pay on GOV.UK in your own name', 'Attend the appointment in person'],
+    documents: ['Your current or old passport', 'Digital photo or photos meeting the rules', 'Supporting documents for name or detail changes'],
+    notes: ['The 1 day Premium service is only for adult renewals; first adult passports normally cannot use Fast Track.', 'Book only through GOV.UK. HM Passport Office does not sell appointments through third parties.'],
+    sources: [{ title: 'GOV.UK: Get a passport urgently', url: 'https://www.gov.uk/get-a-passport-urgently', checkedOn: CHECKED }],
+    locations: [],
+  },
+  {
+    id: 'gb_driving_test', country: 'GB', category: 'transport', demand: 'high',
+    name: 'Practical car driving test (DVSA)',
+    authority: 'Driver and Vehicle Standards Agency (DVSA)',
+    modes: ['guide'],
+    summary: 'Car driving tests in England, Scotland and Wales are booked on GOV.UK. Since 12 May 2026 only the learner may book or change their own test, and it is against the law to do it for someone else, so we explain the steps and you book yourself.',
+    officialFee: 'Paid to DVSA when you book.',
+    officialUrl: 'https://www.gov.uk/book-driving-test',
+    weDo: ['Explain the booking rules and the checks to make before you book', 'Point you to the official booking service only'],
+    youDo: ['Book, change or cancel your test yourself on GOV.UK'],
+    documents: ['Your provisional driving licence', 'Your theory test pass certificate number'],
+    notes: ['You can change a booked test only twice (since 31 March 2026) and, since 9 June 2026, move it only to nearby centres.', 'Never buy a test from a reseller; third-party booking is now illegal.'],
+    sources: [{ title: 'GOV.UK: Changes to driving test booking rules in 2026', url: 'https://www.gov.uk/guidance/changes-to-driving-test-booking-rules-in-2026', checkedOn: CHECKED }],
+    locations: [],
+  },
+  {
+    id: 'gb_ukvcas', country: 'GB', category: 'residence', demand: 'high',
+    name: 'Biometrics for a UK visa, settlement or citizenship application made in the UK (UKVCAS)',
+    authority: 'UK Visas and Immigration, through TLScontact',
+    modes: ['guide'],
+    summary: 'Most in-country applications need a biometrics appointment with UK Visa and Citizenship Application Services, booked after you apply on GOV.UK. Free appointments exist but go quickly; paid tiers buy a sooner slot, not a faster decision. Some applicants can use the UK Immigration: ID Check app instead.',
+    officialFee: 'Application fees are paid to the Home Office. Standard appointments are free; optional paid appointments cost extra.',
+    officialUrl: 'https://www.gov.uk/government/organisations/uk-visas-and-immigration',
+    weDo: ['Explain how the appointment step works and when the ID Check app may replace it', 'Remind you of your appointment and what to bring'],
+    youDo: ['Make the application and book the appointment yourself, or with a regulated immigration adviser'],
+    documents: ['The documents listed in your own application'],
+    notes: [UK_ADVICE],
+    sources: [
+      { title: 'GOV.UK: UK Visas and Immigration', url: 'https://www.gov.uk/government/organisations/uk-visas-and-immigration', checkedOn: CHECKED },
+      { title: 'GOV.UK: Risks of unregulated immigration advice', url: 'https://gov.uk/government/publications/risks-of-receiving-immigration-advice-from-an-unregulated-person/risks-of-unregulated-immigration-advice', checkedOn: CHECKED },
+    ],
+    locations: [],
+  },
+  {
+    id: 'gb_life_in_uk_test', country: 'GB', category: 'residence', demand: 'low',
+    name: 'Life in the UK Test',
+    authority: 'Home Office',
+    modes: ['guide'],
+    summary: 'Needed for settlement or British citizenship. Booked only through the official GOV.UK service, at least 3 days ahead, at one of over 30 test centres.',
+    officialFee: 'Paid by card when you book on GOV.UK.',
+    officialUrl: 'https://www.gov.uk/life-in-the-uk-test',
+    weDo: ['Explain which ID you can book with and what to bring', 'Point you to the official handbook and practice material'],
+    youDo: ['Book and pay yourself on GOV.UK with your own email and ID'],
+    documents: ['The ID you used to book', 'Proof of your postcode if asked'],
+    notes: ['Your name and details must match your ID exactly, or you can be turned away and lose the fee.'],
+    sources: [{ title: 'GOV.UK: Life in the UK Test', url: 'https://www.gov.uk/life-in-the-uk-test', checkedOn: CHECKED }],
+    locations: [],
+  },
+  {
+    id: 'gb_za_passport', country: 'GB', category: 'id_documents', demand: 'medium',
+    name: 'South African passport in the UK (VFS Global)',
+    authority: 'Department of Home Affairs, through VFS Global and the South African High Commission',
+    modes: ['assisted'],
+    summary: 'South Africans in the UK who already have a 13-digit ID book or Smart ID card apply for adult passports, and child passports where the birth is registered, through VFS Global in London, Manchester or Edinburgh.',
+    officialFee: 'Home Affairs and VFS fees, paid as VFS instructs.',
+    officialUrl: 'https://visa.vfsglobal.com/ppt/en/zaf/apply-passport',
+    weDo: ['Book your VFS appointment at the centre you prefer', 'Check your forms and documents against the High Commission\'s list', 'Track the passport until it is ready'],
+    youDo: ['Attend the appointment in person', 'Pay the official fees'],
+    documents: ['Your South African ID book or Smart ID card', 'Your current or old South African passport', 'For a child: the unabridged birth certificate'],
+    notes: ['South Africans, including dual citizens, must use a South African passport to enter and leave South Africa.', 'First IDs, birth registration and ID book replacement are booked with the High Commission instead; Smart ID cards are only issued in South Africa.'],
+    sources: [
+      { title: 'SA High Commission London: Home Affairs', url: 'https://dirco.gov.za/uk/home-affairs/', checkedOn: CHECKED },
+      { title: 'SA High Commission London: Civic services', url: 'https://dirco.gov.za/uk/civic-services/', checkedOn: CHECKED },
+    ],
+    locations: ['London', 'Manchester', 'Edinburgh'],
+  },
+  {
+    id: 'gb_za_civic', country: 'GB', category: 'id_documents', demand: 'medium',
+    name: 'South African birth registration, first ID or ID book replacement (London)',
+    authority: 'South African High Commission, Home Affairs section',
+    modes: ['assisted'],
+    summary: 'The Home Affairs section of the High Commission in London takes these by appointment through its bookings calendar: notice of birth with a first passport, a first ID and first adult passport, and ID book replacement.',
+    officialFee: 'Paid to the High Commission as its instructions say, with printed proof of payment.',
+    officialUrl: 'https://dirco.gov.za/uk/home-affairs/',
+    weDo: ['Book one appointment covering the combined services (for example birth registration and first passport)', 'Prepare the two sets of forms and documents with you', 'Track the application, which can take months'],
+    youDo: ['Attend in person with the originals', 'Pay the official fees and bring proof of payment'],
+    documents: ['The forms for the service', 'Original supporting documents and copies', 'Printed proof of payment'],
+    notes: ['If you cannot attend, cancel in time so the slot goes to someone else.', 'Smart ID cards are only issued and replaced in South Africa.'],
+    sources: [
+      { title: 'SA High Commission London: Home Affairs', url: 'https://dirco.gov.za/uk/home-affairs/', checkedOn: CHECKED },
+      { title: 'SA High Commission London: Civic services', url: 'https://dirco.gov.za/uk/civic-services/', checkedOn: CHECKED },
+    ],
+    locations: ['London'],
+  },
 ];
 
 const byId = id => SERVICES.find(s => s.id === id) || null;
 
+const shownIn = (s, country) => s.country === country || (s.alsoIn || []).includes(country);
+
 function publicServices(country) {
-  return SERVICES.filter(s => !country || s.country === country);
+  return SERVICES.filter(s => !country || shownIn(s, country));
 }
 
-module.exports = { COUNTRIES, CATEGORIES, SERVICES, byId, publicServices, CHECKED };
+module.exports = { COUNTRIES, CATEGORIES, SERVICES, byId, publicServices, shownIn, CHECKED };

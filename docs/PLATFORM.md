@@ -159,7 +159,18 @@ abroad, police certificate, driver's licence, NIN, UK visa biometrics, US
 visa interview); South Africa (Smart ID and passport at Home Affairs, DIRCO
 apostille and legalisation, SAPS police clearance, NaTIS driving licence
 bookings, Home Affairs visas and permits through VFS, UK visa biometrics, US
-visa interview). The UK is next.
+visa interview); United Kingdom (urgent British passports, South African
+passports and civic services in London, Nigerian passports for Nigerians in
+the UK, and guides for the DVSA driving test, UKVCAS biometrics and the Life
+in the UK Test).
+
+Some UK services are `guide` only: we explain the official steps and the
+traveller books. Since 12 May 2026 it is against the law to book or change a
+UK car driving test for someone else, and in the UK only regulated advisers
+may give immigration advice or services. UK visa help offered from Nigeria
+and South Africa covers logistics only (biometrics booking, document
+checklist) and says so on the service page. A service can appear on several
+country pages with `alsoIn`.
 
 Some systems only take bookings on the applicant's own profile (Home
 Affairs' MyHomeAffairsOnline and NaTIS). These services carry
@@ -220,7 +231,8 @@ Replace the three pages with one app and one staff desk.
 | 5 | Agency module: customers, trips, quotes, bookings, payments, reports | Done |
 | 5b | Appointments booking help, and Nigeria | Done |
 | 5c | Appointments: South Africa | Done |
-| 5d | Appointments: United Kingdom | Next |
+| 5d | Appointments: United Kingdom | Done |
+| 6 | Mobile apps for Google Play and the App Store | Next |
 | 6 | Launch: own repository and name, domain, production hosting, privacy policy | |
 
 ## 7. Business and legal notes

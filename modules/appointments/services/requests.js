@@ -33,7 +33,9 @@ function validateRequest(body, today) {
   const b = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
   const service = byId(b.serviceId);
   if (!service) return { ok: false, error: 'Unknown service' };
-  if (!service.modes.includes('assisted')) return { ok: false, error: 'This service is not available for booking help' };
+  if (!service.modes.includes('assisted')) {
+    return { ok: false, error: service.modes.includes('guide') ? 'You book this service yourself on the official website; see the service page for the steps' : 'This service is not available for booking help' };
+  }
   if (COUNTRIES[service.country].status !== 'live') return { ok: false, error: 'This country is not available yet' };
   if (b.consent !== true) return { ok: false, error: 'Please agree to how we handle your request' };
   if (service.restricted && b.acknowledgedRestrictions !== true) {

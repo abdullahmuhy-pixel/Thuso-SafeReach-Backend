@@ -39,7 +39,7 @@ async function servicesPage(view, route) {
     // The country chosen last time, else South Africa (the agency's home market).
     const code = known(route.query.country) ? route.query.country : known(store.get('appt_country')) ? store.get('appt_country') : (live.find(c => c.code === 'ZA') || live[0]).code;
     store.set('appt_country', code);
-    const list = cat.services.filter(s => s.country === code);
+    const list = cat.services.filter(s => s.country === code || (s.alsoIn || []).includes(code));
     const groups = Object.entries(cat.categories).map(([k, label]) => [label, list.filter(s => s.category === k)]).filter(([, l]) => l.length);
     box.replaceChildren(
       h('div.chips', { role: 'group', 'aria-label': 'Country', style: 'margin-bottom:16px' }, cat.countries.map(c => c.status === 'live'
@@ -53,6 +53,7 @@ async function servicesPage(view, route) {
           h('div.row', { style: 'gap:6px;flex-wrap:wrap' }, badge(DEMAND[s.demand]),
             s.modes.includes('alerts') ? badge(['brand', 'Slot alerts']) : null,
             s.modes.includes('assisted') ? badge(['', 'Booking help']) : null,
+            s.modes.includes('guide') ? badge(['', 'You book it']) : null,
             s.free ? badge(['ok', 'Free official service']) : null,
             s.restricted ? badge(['danger', 'Restrictions apply']) : null)))))));
   } catch (e) { box.replaceChildren(errorBox(e)); }
@@ -92,6 +93,13 @@ function requestForm(s) {
       h('p.small.muted', 'We check the official portal and alert you the moment slots open, so you can book.'),
       h('a.btn.secondary.block', { href: '#/appointments/new' }, icon('bell', 'sm'), 'Create a slot alert'),
       h('hr', { style: 'margin:20px 0;border:0;border-top:1px solid var(--line)' }));
+  }
+  if (s.modes.includes('guide')) {
+    card.append(h('h2', { style: 'margin-top:0' }, 'You book this yourself'),
+      h('p.small', s.summary.includes('against the law') ? 'Only the applicant may book this, so we cannot do it for you.' : 'Booking this is part of your own application, so you make it yourself on the official website.'),
+      h('a.btn.block', { href: s.officialUrl, target: '_blank', rel: 'noopener' }, 'Go to the official website', icon('external', 'sm')),
+      h('p.small.muted', { style: 'margin-top:12px' }, 'Never pay a third party to book or sell you a slot for this service.'));
+    return card;
   }
   if (!s.modes.includes('assisted')) return card;
   card.append(h('h2', { style: 'margin-top:0' }, 'Ask us to book it'));
