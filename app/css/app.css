@@ -413,3 +413,10 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
 .choice input[type=radio] { width: 20px; height: 20px; min-height: 0; flex: none; margin: 2px 0 0; padding: 0; accent-color: var(--brand); }
 .choice > span { display: grid; gap: 2px; }
 .choice:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+
+/* Flights / Hotels / Car hire switch at the top of travel pages */
+.seg { display: flex; gap: 4px; padding: 4px; margin: 0 0 14px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; }
+.seg a { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 8px;
+  border-radius: 10px; color: var(--text-2); font-weight: 700; font-size: .92rem; text-decoration: none; white-space: nowrap; }
+.seg a[aria-current="page"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.checks { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }

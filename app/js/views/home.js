@@ -50,6 +50,8 @@ async function alertsPage(view, ctx) {
 const ACTIONS = [
   ['flights', 'plane', 'Find cheap flights', '#/flights/search'],
   ['flights', 'calendar', 'Cheapest days to fly', '#/flights/calendar'],
+  ['stays', 'bed', 'Find a hotel', '#/stays/hotels'],
+  ['stays', 'car', 'Hire a car', '#/stays/cars'],
   ['appointments', 'bell', 'Appointment alert', '#/appointments/new'],
   ['safety', 'clock', 'Start a check-in', '#/safety/checkin'],
   ['safety', 'phone', 'Emergency numbers', '#/safety/numbers'],

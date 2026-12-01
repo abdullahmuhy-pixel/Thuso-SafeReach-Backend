@@ -10,9 +10,10 @@ import * as flights from './views/flights.js';
 import * as appointments from './views/appointments.js';
 import * as safety from './views/safety.js';
 import * as trips from './views/trips.js';
+import * as stays from './views/stays.js';
 import * as profile from './views/profile.js';
 
-const VIEWS = { home, flights, appointments, safety, trips, profile };
+const VIEWS = { home, flights, stays, appointments, safety, trips, profile };
 profile.setThemeHandler(choice => applyTheme(choice));
 const view = document.getElementById('view');
 const body = document.body;
@@ -21,7 +22,7 @@ const wide = window.matchMedia('(min-width: 1280px)');
 
 const ctx = {
   brand: { name: 'Boardright', shortName: 'Boardright', currency: 'ZAR', country: 'ZA' },
-  modules: ['accounts', 'safety', 'flights', 'appointments'],
+  modules: ['accounts', 'safety', 'flights', 'appointments', 'stays'],
   apiReachable: false,
   render: () => render(),
   refreshAlerts: () => refreshAlertsDot(),
@@ -33,7 +34,8 @@ async function render() {
   const mod = VIEWS[route.name] || home;
   const seq = ++renderSeq;
   document.querySelectorAll('#nav a').forEach(a => {
-    if (a.dataset.route === route.name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    const routes = [a.dataset.route, ...(a.dataset.also || '').split(' ')];
+    if (routes.includes(route.name)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   if (desktop.matches && !wide.matches) setMenu(false); // overlay menu closes after choosing
   view.replaceChildren();

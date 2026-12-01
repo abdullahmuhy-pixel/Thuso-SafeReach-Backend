@@ -29,7 +29,7 @@ function tabs(active) {
 const clientQuery = id => (id ? '?client=' + encodeURIComponent(id) : '');
 
 // Add-or-edit client sheet. Resolves with the saved client.
-function clientSheet(existing) {
+export function clientSheet(existing) {
   return new Promise(resolve => {
     sheet(existing ? 'Edit client' : 'Add a client', close => {
       const err = h('div.notice.danger.hidden');

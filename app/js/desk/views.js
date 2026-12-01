@@ -297,6 +297,7 @@ async function more(view, route, ctx) {
     ctx.modules.includes('agency') ? ['#/trips', 'calendar', 'Trips'] : null,
     ctx.modules.includes('agency') ? ['#/reports', 'live', 'Reports'] : null,
     ctx.modules.includes('appointments') ? ['#/requests', 'calendar', 'Appointments'] : null,
+    ctx.modules.includes('stays') ? ['#/stays', 'bed', 'Hotels and car hire'] : null,
     ctx.isAdmin ? ['#/staff', 'key', 'Staff and accounts'] : null,
     ctx.isAdmin ? ['#/branches', 'building', 'Branches'] : null,
     ['#/account', 'user', 'My account'],
@@ -306,10 +307,12 @@ async function more(view, route, ctx) {
 
 import { AGENCY_ROUTES } from './agency.js';
 import { REQUEST_ROUTES, appointmentTabs } from './requests.js';
+import { STAY_ROUTES } from './stays.js';
 
 export const ROUTES = {
   ...AGENCY_ROUTES,
   ...REQUEST_ROUTES,
+  ...STAY_ROUTES,
   live: { title: 'Live', render: live },
   checkins: { title: 'Check-ins', render: checkins },
   incidents: { title: 'Incidents', render: incidents },

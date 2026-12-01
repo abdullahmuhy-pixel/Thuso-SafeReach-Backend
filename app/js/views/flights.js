@@ -5,6 +5,7 @@ import { store } from '../core/store.js';
 import { h, icon, sheet, toast, empty, skeleton, errorBox, money, duration, timeOf, dateLabel, isoToday, addDaysIso, sparkline, formData, confirmSheet, relTime } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { signInPrompt, openAuth } from './profile.js';
+import { travelSwitch } from './stays.js';
 
 export const title = 'Flights';
 
@@ -227,7 +228,7 @@ async function calendarPage(view, route) {
 
 export async function render(view, route, ctx) {
   refresh = () => ctx.render();
-  view.append(h('div.page-head', h('div', h('h1', 'Flights'), h('p.muted', 'Compare fares and let us watch prices for you.'))));
+  view.append(h('div.page-head', h('div', h('h1', 'Flights'), h('p.muted', 'Compare fares and let us watch prices for you.'))), travelSwitch('flights', ctx));
   const page = route.rest[0] || 'search';
   if (page === 'calendar') return calendarPage(view, route);
   if (page === 'watches') return watchesPage(view);

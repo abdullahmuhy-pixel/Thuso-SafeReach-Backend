@@ -6,7 +6,7 @@ const money = (cents, cur = 'ZAR') => {
   const neg = cents < 0, a = Math.abs(cents);
   return `${neg ? '-' : ''}${cur === 'ZAR' ? 'R' : cur + ' '}${Math.floor(a / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}.${String(a % 100).padStart(2, '0')}`;
 };
-const KIND = { flight: 'Flight', accommodation: 'Accommodation', appointment_service: 'Appointment service', visa_service: 'Visa application help', document_service: 'Documents and legalisation', insurance: 'Travel insurance', transfer: 'Transfer', activity: 'Activity or tour', service_fee: 'Service fee', discount: 'Discount', other: 'Other' };
+const KIND = { flight: 'Flight', accommodation: 'Accommodation', car_rental: 'Car hire', appointment_service: 'Appointment service', visa_service: 'Visa application help', document_service: 'Documents and legalisation', insurance: 'Travel insurance', transfer: 'Transfer', activity: 'Activity or tour', service_fee: 'Service fee', discount: 'Discount', other: 'Other' };
 const ITEM = { flight: 'Flight', appointment: 'Appointment', stay: 'Stay', transfer: 'Transfer', activity: 'Activity', document: 'Document', note: 'Note' };
 const QSTATUS = { draft: ['', 'Draft'], sent: ['brand', 'Sent'], accepted: ['ok', 'Accepted'], declined: ['warn', 'Declined'], cancelled: ['', 'Cancelled'] };
 const BSTATUS = { awaiting_payment: ['warn', 'Awaiting payment'], partially_paid: ['brand', 'Part paid'], paid: ['ok', 'Paid'], cancelled: ['', 'Cancelled'] };
