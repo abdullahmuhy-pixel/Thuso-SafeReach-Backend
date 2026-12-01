@@ -50,9 +50,9 @@ python -m slotwatch run
 pytest -q        # 47 tests; the browser e2e tests run if Chrome/Chromium is installed
 ```
 
-## Platform mode (Thuso Travel)
+## Platform mode (Tripwise)
 
-In this repository slotwatch is the checking worker for the Thuso Travel API.
+In this repository slotwatch is the checking worker for the Tripwise API.
 Travellers create appointment watches in the app; the worker fetches them,
 groups identical portal questions into one check, and posts what it saw.
 The API decides who to alert, so no channels or `config.yaml` are needed.

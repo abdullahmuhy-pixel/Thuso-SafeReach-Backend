@@ -1,4 +1,4 @@
-# Thuso Travel: Google Play and App Store apps
+# Tripwise: Google Play and App Store apps
 
 The store apps are a native shell (Capacitor 8) around the traveller web app
 in `../app`. The same code runs in the browser, on Android and on iPhone, so a
@@ -28,11 +28,11 @@ mobile/
 ## Before the first release (once)
 
 1. **Decide the app id.** `appId` in `capacitor.config.json` is
-   `com.thusotravel.app`. It can never change after the first upload, so set
+   `com.tripwise.app`. It can never change after the first upload, so set
    it to a domain you own, reversed (for example `za.co.yourdomain.travel`).
 2. **Deploy the travel-platform API.** The app talks to the server in the
    repository variable `APP_API_BASE` (GitHub, Settings, Secrets and variables,
-   Actions, Variables), for example `https://thuso-travel-api.onrender.com/api`.
+   Actions, Variables), for example `https://tripwise-api.onrender.com/api`.
    The current Render service runs the coursework code on `main`, which does
    not have flights, appointments or the agency, so create a second Render
    service from the `travel-platform` branch.
@@ -49,7 +49,7 @@ mobile/
 ## Testing builds
 
 Every push that changes `app/` or `mobile/` runs **Mobile apps** in GitHub
-Actions. Open the run and download `thuso-travel-android-debug-apk`; install
+Actions. Open the run and download `tripwise-android-debug-apk`; install
 it on any Android phone (allow installs from unknown sources). The iOS job
 compiles a simulator build to catch problems; to try it on an iPhone, use
 TestFlight (below).
@@ -64,7 +64,7 @@ TestFlight (below).
    `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`upload`),
    `ANDROID_KEY_PASSWORD`.
 3. Actions, Mobile apps, Run workflow, tick **release**, set the version.
-   Download `thuso-travel-google-play-aab`.
+   Download `tripwise-google-play-aab`.
 4. In Play Console: create the app, fill in the store listing from
    `store/listing.md`, the Data safety form from `store/privacy-answers.md`,
    the content rating questionnaire and target audience (18+ is simplest),

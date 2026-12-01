@@ -1,4 +1,4 @@
-"""Platform mode: slotwatch as the checking worker for the Thuso Travel API.
+"""Platform mode: slotwatch as the checking worker for the Tripwise API.
 
 The API owns travellers, their (encrypted) details, filters and alerts. This
 worker only:

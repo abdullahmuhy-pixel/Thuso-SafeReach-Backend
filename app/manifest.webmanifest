@@ -1,6 +1,6 @@
 {
-  "name": "Thuso Travel",
-  "short_name": "Thuso",
+  "name": "Tripwise",
+  "short_name": "Tripwise",
   "description": "Cheap flights, appointment alerts and travel safety.",
   "start_url": "./#/home",
   "scope": "./",

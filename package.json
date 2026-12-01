@@ -1,8 +1,8 @@
 {
-  "name": "thuso-travel-platform",
+  "name": "tripwise-platform",
   "private": true,
   "version": "0.2.0",
-  "description": "Thuso Travel platform API: accounts, SafeReach travel safety, and the travel-agency modules (flights, appointments, bookings). Grew out of the Thuso SafeReach backend (WIL 3, XADAD7112/w, Task 2).",
+  "description": "Tripwise platform API: accounts, SafeReach travel safety, and the travel-agency modules (flights, appointments, bookings). Grew out of the Thuso SafeReach backend (WIL 3, XADAD7112/w, Task 2).",
   "main": "server.js",
   "type": "commonjs",
   "scripts": {

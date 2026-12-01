@@ -3,8 +3,8 @@
 // so renaming the business is a change to .env, not a code change.
 function brand(env = process.env) {
   return {
-    name: env.BRAND_NAME || 'Thuso Travel',
-    shortName: env.BRAND_SHORT_NAME || 'Thuso',
+    name: env.BRAND_NAME || 'Tripwise',
+    shortName: env.BRAND_SHORT_NAME || 'Tripwise',
     tagline: env.BRAND_TAGLINE || 'Find it. Book it. Travel safe.',
     supportEmail: env.BRAND_SUPPORT_EMAIL || null,
     supportPhone: env.BRAND_SUPPORT_PHONE || null,

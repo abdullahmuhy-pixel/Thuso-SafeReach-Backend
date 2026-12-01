@@ -20,7 +20,7 @@ const desktop = window.matchMedia('(min-width: 1024px)');
 const wide = window.matchMedia('(min-width: 1280px)');
 
 const ctx = {
-  brand: { name: 'Thuso Travel', shortName: 'Thuso', currency: 'ZAR', country: 'ZA' },
+  brand: { name: 'Tripwise', shortName: 'Tripwise', currency: 'ZAR', country: 'ZA' },
   modules: ['accounts', 'safety', 'flights', 'appointments'],
   apiReachable: false,
   render: () => render(),

@@ -1,6 +1,6 @@
-# Thuso Travel — platform API
+# Tripwise — platform API
 
-Backend for **Thuso Travel**, a travel and tourism agency platform. One API
+Backend for **Tripwise**, a travel and tourism agency platform. One API
 serves every product line:
 
 | Module | What it does | Status |

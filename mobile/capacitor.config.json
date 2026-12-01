@@ -1,6 +1,6 @@
 {
-  "appId": "com.thusotravel.app",
-  "appName": "Thuso Travel",
+  "appId": "com.tripwise.app",
+  "appName": "Tripwise",
   "webDir": "www",
   "android": {
     "allowMixedContent": false

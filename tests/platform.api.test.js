@@ -6,9 +6,9 @@ const { brand } = require('../core/config/brand');
 const { ALL, enabledModules } = require('../modules');
 
 describe('brand', () => {
-  it('defaults to Thuso Travel in rand', () => {
+  it('defaults to Tripwise in rand', () => {
     const b = brand({});
-    assert.equal(b.name, 'Thuso Travel');
+    assert.equal(b.name, 'Tripwise');
     assert.equal(b.currency, 'ZAR');
   });
 
@@ -58,7 +58,7 @@ describe('GET /api/platform', () => {
   it('describes the brand and the enabled modules without signing in', async () => {
     const r = await app.api('GET', '/api/platform');
     assert.equal(r.status, 200);
-    assert.equal(r.body.brand.name, 'Thuso Travel');
+    assert.equal(r.body.brand.name, 'Tripwise');
     assert.deepEqual(r.body.modules.map(m => m.id), ['accounts', 'safety', 'flights', 'appointments', 'agency']);
     assert.ok(r.body.version);
     assert.equal(r.body.modules[0].mounts, undefined); // internals stay private

@@ -3,7 +3,7 @@
 Plain text for Google Play and the App Store. Keep claims to what the app
 does; both stores reject listings that promise more.
 
-**App name (30 characters max):** Thuso Travel
+**App name (30 characters max):** Tripwise
 
 **Subtitle / short description**
 - App Store subtitle (30 max): Flights, appointments, safety
@@ -14,7 +14,7 @@ app has no user-to-user content, gambling or mature themes.
 
 ## Full description
 
-Thuso Travel brings the hard parts of a trip into one app.
+Tripwise brings the hard parts of a trip into one app.
 
 Find cheaper flights
 - Search fares and compare by price, time and stops.
@@ -60,7 +60,7 @@ realistic sample data (no real customer details):
 
 ## Review notes (App Store)
 
-Thuso Travel is a travel agency app. Test traveller account: <phone> /
+Tripwise is a travel agency app. Test traveller account: <phone> /
 <password>. SOS and check-ins alert the agency's own safety coordinators, not
 public emergency services; the app tells users to call local emergency
 numbers first. Account deletion: Profile, Delete account.

@@ -6,7 +6,7 @@
   python -m slotwatch test-notify [channel]
   python -m slotwatch insights [watch]
   python -m slotwatch catalog spain_icp
-  python -m slotwatch platform              worker for the Thuso Travel API (env: PLATFORM_API_URL, PLATFORM_WORKER_TOKEN)
+  python -m slotwatch platform              worker for the Tripwise API (env: PLATFORM_API_URL, PLATFORM_WORKER_TOKEN)
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("watch", nargs="?")
     p = sub.add_parser("catalog")
     p.add_argument("provider", nargs="?", default="spain_icp")
-    sub.add_parser("platform", help="check watches for the Thuso Travel platform API")
+    sub.add_parser("platform", help="check watches for the Tripwise platform API")
     a = ap.parse_args(argv)
 
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,

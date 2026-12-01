@@ -1,6 +1,6 @@
 // Service worker: the app shell works offline; API calls always go to the
 // network (the app itself queues SOS, check-in actions and reports).
-const CACHE = 'thuso-app-v2';
+const CACHE = 'tripwise-app-v3';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg',
   'js/app.js', 'js/core/api.js', 'js/core/ui.js', 'js/core/store.js', 'js/core/geo.js', 'js/core/router.js',

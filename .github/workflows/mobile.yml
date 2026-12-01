@@ -1,4 +1,4 @@
-# Builds the Thuso Travel store apps from mobile/ (a Capacitor shell around
+# Builds the Tripwise store apps from mobile/ (a Capacitor shell around
 # the traveller web app in app/).
 #
 # Every push that touches the app: an Android debug APK (downloadable from
@@ -65,7 +65,7 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: thuso-travel-android-debug-apk
+          name: tripwise-android-debug-apk
           path: mobile/android/app/build/outputs/apk/debug/*.apk
       - name: Enable KVM for the emulator
         run: |
@@ -114,7 +114,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: inputs.release
         with:
-          name: thuso-travel-google-play-aab
+          name: tripwise-google-play-aab
           path: mobile/android/app/build/outputs/bundle/release/*.aab
 
   ios:
