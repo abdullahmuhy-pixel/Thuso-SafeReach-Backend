@@ -8,6 +8,7 @@ import { get, post, patch, del, session } from '../core/api.js';
 import { h, icon, toast, empty, skeleton, errorBox, formData, confirmSheet, relTime, isoToday } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { store } from '../core/store.js';
+import { documentsCard } from './documents.js';
 import { signInPrompt } from './profile.js';
 
 export const title = 'Appointments';
@@ -78,9 +79,11 @@ async function servicePage(view, route) {
           h('dl.kv', h('dt', 'Official fee'), h('dd', s.officialFee), h('dt', 'Demand'), h('dd', DEMAND[s.demand][1]),
             s.locations.length ? [h('dt', 'Where'), h('dd', s.locations.join(', '))] : null),
           h('p', { style: 'margin-bottom:0' }, h('a', { href: s.officialUrl, target: '_blank', rel: 'noopener' }, 'Official website', icon('external', 'sm')))),
+        session.signedIn && s.documents.length ? documentsCard(s) : null,
         h('div.card', h('h3', 'What we do'), bullets(s.weDo), h('h3', 'What you do'), bullets(s.youDo)),
-        h('div.card', h('h3', 'Documents usually needed'), bullets(s.documents),
-          h('p.small.muted', 'Your agent confirms the exact list for your case before the appointment.')),
+        // Signed-in travellers get the full checklist with uploads instead.
+        !session.signedIn ? h('div.card', h('h3', 'Documents usually needed'), bullets(s.documents),
+          h('p.small.muted', 'Sign in to upload your documents; we arrange them and tell you what is missing.')) : null,
         (s.restricted ? s.notes.slice(1) : s.notes).length ? h('div.card', h('h3', 'Good to know'), bullets(s.restricted ? s.notes.slice(1) : s.notes)) : null,
         h('p.small.muted', 'Sources: ', s.sources.map((src, i) => [i ? '; ' : '', h('a', { href: src.url, target: '_blank', rel: 'noopener' }, src.title)]), ` (checked ${s.sources[0].checkedOn}).`)),
       h('div', requestForm(s))));
@@ -146,6 +149,7 @@ function requestCard(r, ctx) {
       h('li', h('div', h('b.small', relTime(x.at)), x.note ? h('div.small', x.note) : h('div.small.muted', 'Status changed'))))) : null,
     h('div.row', { style: 'margin-top:10px' },
       r.quoteId ? h('a.btn.sm.secondary', { href: '#/trips/quotes' }, 'View quote') : null,
+      h('a.btn.sm.secondary', { href: '#/appointments/service/' + r.serviceId }, icon('file', 'sm'), 'Documents'),
       r.officialUrl ? h('a.btn.sm.ghost', { href: r.officialUrl, target: '_blank', rel: 'noopener' }, 'Official site', icon('external', 'sm')) : null,
       r.canCancel ? h('button.btn.sm.ghost', { onclick: async () => {
         if (!await confirmSheet('Cancel request', 'The agent stops working on this booking.', 'Cancel request', { danger: true })) return;

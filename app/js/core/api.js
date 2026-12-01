@@ -55,6 +55,29 @@ export async function request(path, { method = 'GET', body, auth = true } = {}) 
   return data;
 }
 
+// Files: send raw bytes (uploads) or fetch them as a Blob (downloads).
+export async function sendFile(path, blob, { timeoutMs = 120000 } = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const headers = { Accept: 'application/json', 'Content-Type': 'application/octet-stream' };
+  if (session.token) headers.Authorization = 'Bearer ' + session.token;
+  let res;
+  try { res = await fetch(apiBase() + path, { method: 'POST', headers, body: blob, signal: ctrl.signal }); }
+  catch { throw new ApiError(navigator.onLine ? 'The upload did not finish. Please try again.' : 'You are offline.', 0); }
+  finally { clearTimeout(timer); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status === 413 ? 'That file is too big (10 MB at most).' : data.error || `Upload failed (${res.status})`, res.status);
+  return data;
+}
+
+export async function getBlob(path) {
+  const headers = {};
+  if (session.token) headers.Authorization = 'Bearer ' + session.token;
+  const res = await fetch(apiBase() + path, { headers });
+  if (!res.ok) throw new ApiError(`Could not open the file (${res.status})`, res.status);
+  return res.blob();
+}
+
 export const get = (p, o) => request(p, o);
 export const post = (p, body, o) => request(p, { ...o, method: 'POST', body });
 export const patch = (p, body, o) => request(p, { ...o, method: 'PATCH', body });

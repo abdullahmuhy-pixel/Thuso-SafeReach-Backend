@@ -154,6 +154,20 @@ enrolment) are marked so agents do not charge for them; restricted services
 (US visas for Nigerians in 2026) need an explicit acknowledgement first.
 Five open requests per traveller.
 
+### Documents
+
+On each service page a signed-in traveller sees the service's document
+checklist and uploads what they have (PDF or photo, 10 MB each, 30 per
+service, 100 MB in total). Files are recognised by their content, encrypted
+at rest (AES-256-GCM) and stored in MongoDB. Each upload is filed on the
+checklist line its name suggests (the traveller can move it), and the card
+shows what is still missing, documents that are expired or expire within
+about 6 months, photos too small to read, and copies the agent rejected.
+Lines can be marked "does not apply". Agents see the documents on the
+booking request in checklist order with numbered download names (`01 Valid
+passport.jpg`), and accept each one or ask for a new copy with a reason.
+Rules: `modules/appointments/services/documents.js`.
+
 Countries: Spain (alerts and booking help); Nigeria (passport in Nigeria and
 abroad, police certificate, driver's licence, NIN, UK visa biometrics, US
 visa interview); South Africa (Smart ID and passport at Home Affairs, DIRCO

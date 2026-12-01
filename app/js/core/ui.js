@@ -17,6 +17,10 @@ export function h(sel, attrs, ...children) {
   append(el, children);
   return el;
 }
+// Replace an element's contents, skipping null/false and flattening lists
+// (the browser's replaceChildren would print them as "null" or "[object ...]").
+export function fill(el, ...children) { el.replaceChildren(); append(el, children); return el; }
+
 function append(el, children) {
   for (const c of children.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;

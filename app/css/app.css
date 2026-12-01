@@ -373,10 +373,35 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
 
 /* Appointment services */
 .bullets { margin: 0 0 12px; padding-left: 1.2em; }
-.bullets li { margin: 4px 0; }
+.bullets li { margin: 4px 0; overflow-wrap: anywhere; }
 .chip:disabled { opacity: .55; cursor: not-allowed; }
 .kv + p { margin-top: 14px; }
 /* Date and time inputs have a wide built-in minimum; let grid columns shrink. */
 .form .cols { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 640px) { .form .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .form .cols.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .split > div, .field > input, .field > select { min-width: 0; }
+
+/* Documents checklist */
+.notice.ok { background: var(--ok-soft); color: var(--ok); }
+.notice.warn { background: var(--warn-soft); color: var(--warn); }
+.progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 12px 0 14px; }
+.progress > span { display: block; height: 100%; background: var(--brand); transition: width .3s; }
+.doc-list { list-style: none; margin: 0; padding: 0; }
+.doc-item { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px; }
+.doc-item.missing { border-left: 4px solid var(--danger); }
+.doc-item.problem { border-left: 4px solid var(--warn); }
+.doc-item.provided, .doc-item.accepted { border-left: 4px solid var(--ok); }
+.doc-item.not_applicable { opacity: .65; }
+.doc-num { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 11px; background: var(--brand-soft); color: var(--brand-strong); font-size: .78rem; font-weight: 700; margin-right: 8px; }
+.doc-files { list-style: none; margin: 10px 0 0; padding: 0; }
+.doc-file { padding: 8px 0; border-top: 1px dashed var(--line); }
+.doc-actions { display: flex; gap: 8px; margin-top: 6px; align-items: center; }
+.doc-actions select { flex: 1; min-width: 0; max-width: 360px; font: inherit; font-size: .82rem; padding: 6px; }
+.doc-expiry { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+.doc-expiry input { font: inherit; font-size: .82rem; padding: 4px 6px; }
+.doc-item .row.doc-actions { display: flex; }
+.issue { margin-top: 4px; }
+.issue.error { color: var(--danger); }
+.issue.warning { color: var(--warn); }
+.issue.info { color: var(--text-2); }
+.linkish { display: inline-flex; gap: 6px; align-items: center; background: none; border: 0; padding: 0; color: var(--brand-strong); font: inherit; font-weight: 600; cursor: pointer; text-align: left; word-break: break-all; }
