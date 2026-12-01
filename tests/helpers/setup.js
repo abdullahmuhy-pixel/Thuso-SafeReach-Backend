@@ -53,7 +53,7 @@ async function startApp() {
     if (server.closeAllConnections) server.closeAllConnections();
     server.close(() => resolve());
   });
-  return { api, close };
+  return { api, close, base };
 }
 
 module.exports = { fakes, state: fakes.state, AuthService, TotpService, addUser, oldToken, startApp };

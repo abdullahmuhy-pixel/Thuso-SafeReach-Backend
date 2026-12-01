@@ -1,0 +1,160 @@
+{
+ "disclaimer": "General guidance, not a substitute for first-aid training. Always call the emergency number first.",
+ "guides": [
+  {
+   "id": "medical",
+   "title": "Medical",
+   "steps": [
+    {
+     "title": "Call for help first",
+     "text": "Call the local ambulance number immediately before doing anything else. Put it on speaker so your hands are free."
+    },
+    {
+     "title": "Check responsiveness",
+     "text": "Gently tap the person's shoulder and shout \"Are you okay?\" If no response, shout for bystanders to help."
+    },
+    {
+     "title": "Check breathing",
+     "text": "Tilt their head back, lift the chin, and listen/look for breathing for no more than 10 seconds."
+    },
+    {
+     "title": "CPR if not breathing",
+     "text": "Push hard and fast in the centre of the chest, about 100 to 120 times a minute, and do not stop until help arrives. If you are not trained, do hands-only CPR: compressions only, no rescue breaths. If you are trained, give 30 compressions then 2 rescue breaths. If an AED (defibrillator) is nearby, use it and follow its voice instructions."
+    },
+    {
+     "title": "Control bleeding",
+     "text": "Apply firm, continuous pressure with a cloth. Do not remove the cloth — add more on top if it soaks through."
+    },
+    {
+     "title": "Recovery position",
+     "text": "If breathing but unconscious, roll them onto their side to prevent choking. Keep them still and warm until ambulance arrives."
+    }
+   ],
+   "tip": "Tell the dispatcher: your exact location, the number of injured, and what happened. Stay on the line."
+  },
+  {
+   "id": "fire",
+   "title": "Fire",
+   "steps": [
+    {
+     "title": "Alert everyone first",
+     "text": "Shout \"Fire!\" and activate the nearest fire alarm. Every second of warning matters."
+    },
+    {
+     "title": "Call the fire service",
+     "text": "Call the local fire emergency number immediately. Even small fires can spread in under 3 minutes."
+    },
+    {
+     "title": "Close doors behind you",
+     "text": "As you evacuate, close every door you pass through. This slows fire and smoke spread significantly."
+    },
+    {
+     "title": "Stay low if there's smoke",
+     "text": "Smoke rises. Crawl low under the smoke line where air is cleaner. Cover your nose and mouth."
+    },
+    {
+     "title": "Do not use lifts",
+     "text": "Always use stairs during a fire evacuation. Lifts can trap you or descend to the fire floor."
+    },
+    {
+     "title": "Meet at assembly point",
+     "text": "Go to a pre-designated assembly point or as far from the building as possible. Do not re-enter."
+    }
+   ],
+   "tip": "If your clothes catch fire: Stop, Drop, and Roll to smother flames. Do not run."
+  },
+  {
+   "id": "robbery",
+   "title": "Robbery",
+   "steps": [
+    {
+     "title": "Do not resist",
+     "text": "Your safety is worth more than any possession. Hand over what they ask for without hesitation."
+    },
+    {
+     "title": "Stay calm and observe",
+     "text": "Note their height, clothing, voice, and any identifying features. This helps police later."
+    },
+    {
+     "title": "Get to safety first",
+     "text": "Once the threat has moved away, get into a public, well-lit place immediately."
+    },
+    {
+     "title": "Call the police",
+     "text": "Report the incident as soon as you are safe. Give your location, a description, and which direction they went."
+    },
+    {
+     "title": "Do not chase",
+     "text": "Never follow or confront the perpetrator. This escalates the situation dangerously."
+    },
+    {
+     "title": "Secure your accounts",
+     "text": "If cards were stolen, call your bank immediately to freeze them. Most banks have 24/7 fraud lines."
+    }
+   ],
+   "tip": "Write down everything you remember as soon as possible — memory fades within hours."
+  },
+  {
+   "id": "earthquake",
+   "title": "Earthquake",
+   "steps": [
+    {
+     "title": "Drop, Cover, Hold On",
+     "text": "Drop to your hands and knees, take cover under a sturdy desk or table, and hold on until shaking stops."
+    },
+    {
+     "title": "Away from windows",
+     "text": "Stay away from glass, exterior walls, and anything that could fall. The danger is from objects, not the ground."
+    },
+    {
+     "title": "If outdoors, stay there",
+     "text": "Move away from buildings, streetlights, and utility wires. Crouch and protect your head."
+    },
+    {
+     "title": "If in a vehicle",
+     "text": "Pull over away from buildings and trees. Stay inside with your seatbelt fastened until shaking stops."
+    },
+    {
+     "title": "After shaking stops",
+     "text": "Check yourself and others for injuries. Expect aftershocks. Evacuate if the building is damaged."
+    },
+    {
+     "title": "Check for gas leaks",
+     "text": "If you smell gas, leave the building immediately, leave the door open, and call emergency services from outside."
+    }
+   ],
+   "tip": "Do not run outside during shaking — most injuries happen from falling objects while moving."
+  },
+  {
+   "id": "drowning",
+   "title": "Drowning",
+   "steps": [
+    {
+     "title": "Call for help immediately",
+     "text": "Shout for a lifeguard or bystanders. Call emergency services. Give your exact location including water name."
+    },
+    {
+     "title": "Throw, don't go",
+     "text": "Throw a life ring, rope, towel or any floating object. Entering the water to rescue a panicking swimmer is extremely dangerous."
+    },
+    {
+     "title": "Reach from safety",
+     "text": "If they are close to the edge, lie flat and extend a pole, branch, belt or clothing for them to grab."
+    },
+    {
+     "title": "If you enter the water",
+     "text": "Only trained rescuers should enter. Approach from behind. A panicking person will push you under."
+    },
+    {
+     "title": "Recovery after rescue",
+     "text": "Even if they seem fine, anyone rescued from drowning needs medical evaluation — secondary drowning can occur hours later."
+    },
+    {
+     "title": "CPR if unresponsive",
+     "text": "Begin CPR immediately if they are not breathing. Prioritise 5 rescue breaths first for drowning casualties."
+    }
+   ],
+   "tip": "Secondary drowning: symptoms like coughing, chest pain, or fatigue hours after a near-drowning require immediate medical attention."
+  }
+ ]
+}

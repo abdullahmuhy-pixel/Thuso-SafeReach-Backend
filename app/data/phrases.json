@@ -1,0 +1,1004 @@
+{
+ "note": "Machine-checked only for structure. African languages will be added after native-speaker review.",
+ "languages": {
+  "English": [
+   {
+    "en": "Help!",
+    "local": "Help!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Call an ambulance!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Call the police!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "I need a doctor",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "I am injured",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Where is the hospital?",
+    "roman": ""
+   },
+   {
+    "en": "I have been robbed",
+    "local": "I have been robbed!",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Fire!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "I am lost",
+    "roman": ""
+   },
+   {
+    "en": "I am allergic to…",
+    "local": "I am allergic to…",
+    "roman": ""
+   }
+  ],
+  "Spanish": [
+   {
+    "en": "Help!",
+    "local": "¡Ayuda!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "¡Llame a una ambulancia!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "¡Llame a la policía!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Necesito un médico",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Estoy herido / herida",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "¿Dónde está el hospital?",
+    "roman": ""
+   },
+   {
+    "en": "I am allergic to…",
+    "local": "Soy alérgico/a a…",
+    "roman": ""
+   },
+   {
+    "en": "I have been robbed",
+    "local": "Me han robado",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "¡Fuego!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Estoy perdido / perdida",
+    "roman": ""
+   }
+  ],
+  "French": [
+   {
+    "en": "Help!",
+    "local": "Au secours !",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Appelez une ambulance !",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Appelez la police !",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "J'ai besoin d'un médecin",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Je suis blessé(e)",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Où est l'hôpital ?",
+    "roman": ""
+   },
+   {
+    "en": "I have been robbed",
+    "local": "J'ai été volé(e)",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Au feu !",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Je suis perdu(e)",
+    "roman": ""
+   },
+   {
+    "en": "I am allergic to…",
+    "local": "Je suis allergique à…",
+    "roman": ""
+   }
+  ],
+  "German": [
+   {
+    "en": "Help!",
+    "local": "Hilfe!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Rufen Sie einen Krankenwagen!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Rufen Sie die Polizei!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Ich brauche einen Arzt",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Ich bin verletzt",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Wo ist das Krankenhaus?",
+    "roman": ""
+   },
+   {
+    "en": "I have been robbed",
+    "local": "Ich wurde bestohlen",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Feuer!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Ich habe mich verirrt",
+    "roman": ""
+   },
+   {
+    "en": "I am allergic to…",
+    "local": "Ich bin allergisch gegen…",
+    "roman": ""
+   }
+  ],
+  "Italian": [
+   {
+    "en": "Help!",
+    "local": "Aiuto!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Chiami un'ambulanza!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Chiami la polizia!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Ho bisogno di un medico",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Sono ferito / ferita",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Dov'è l'ospedale?",
+    "roman": ""
+   },
+   {
+    "en": "I have been robbed",
+    "local": "Sono stato derubato",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Fuoco!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Mi sono perso / persa",
+    "roman": ""
+   }
+  ],
+  "Portuguese": [
+   {
+    "en": "Help!",
+    "local": "Socorro!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Chame uma ambulância!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Chame a polícia!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Preciso de um médico",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Estou ferido / ferida",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Onde fica o hospital?",
+    "roman": ""
+   },
+   {
+    "en": "I have been robbed",
+    "local": "Fui roubado / roubada",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Fogo!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Estou perdido / perdida",
+    "roman": ""
+   }
+  ],
+  "Dutch": [
+   {
+    "en": "Help!",
+    "local": "Help!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Bel een ambulance!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Bel de politie!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Ik heb een dokter nodig",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Ik ben gewond",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Waar is het ziekenhuis?",
+    "roman": ""
+   },
+   {
+    "en": "I have been robbed",
+    "local": "Ik ben beroofd",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Brand!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Ik ben verdwaald",
+    "roman": ""
+   }
+  ],
+  "Japanese": [
+   {
+    "en": "Help!",
+    "local": "助けてください！",
+    "roman": "Tasukete kudasai!"
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "救急車を呼んでください",
+    "roman": "Kyukyusha wo yonde kudasai"
+   },
+   {
+    "en": "Call the police",
+    "local": "警察を呼んでください",
+    "roman": "Keisatsu wo yonde kudasai"
+   },
+   {
+    "en": "I need a doctor",
+    "local": "医者が必要です",
+    "roman": "Isha ga hitsuyou desu"
+   },
+   {
+    "en": "I am injured",
+    "local": "怪我をしています",
+    "roman": "Kega wo shite imasu"
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "病院はどこですか？",
+    "roman": "Byouin wa doko desu ka?"
+   },
+   {
+    "en": "I have been robbed",
+    "local": "盗まれました",
+    "roman": "Nusumaremashita"
+   },
+   {
+    "en": "Fire!",
+    "local": "火事！",
+    "roman": "Kaji!"
+   },
+   {
+    "en": "I am lost",
+    "local": "迷子になりました",
+    "roman": "Maigo ni narimashita"
+   }
+  ],
+  "Chinese": [
+   {
+    "en": "Help!",
+    "local": "救命！",
+    "roman": "Jiù mìng!"
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "请叫救护车",
+    "roman": "Qing jiao jiùhuche"
+   },
+   {
+    "en": "Call the police",
+    "local": "请叫警察",
+    "roman": "Qing jiao jingcha"
+   },
+   {
+    "en": "I need a doctor",
+    "local": "我需要医生",
+    "roman": "Wo xuyao yisheng"
+   },
+   {
+    "en": "I am injured",
+    "local": "我受伤了",
+    "roman": "Wo shoushang le"
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "医院在哪里？",
+    "roman": "Yiyuan zai nali?"
+   },
+   {
+    "en": "I have been robbed",
+    "local": "我被抢劫了",
+    "roman": "Wo bei qiangjie le"
+   },
+   {
+    "en": "Fire!",
+    "local": "着火了！",
+    "roman": "Zhaohuola!"
+   },
+   {
+    "en": "I am lost",
+    "local": "我迷路了",
+    "roman": "Wo milu le"
+   }
+  ],
+  "Arabic": [
+   {
+    "en": "Help!",
+    "local": "النجدة!",
+    "roman": "An-najda!"
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "اتصل بسيارة إسعاف",
+    "roman": "Ittasil bi-sayyarat is'af"
+   },
+   {
+    "en": "Call the police",
+    "local": "اتصل بالشرطة",
+    "roman": "Ittasil bil-shurta"
+   },
+   {
+    "en": "I need a doctor",
+    "local": "أحتاج إلى طبيب",
+    "roman": "Ahtaj ila tabib"
+   },
+   {
+    "en": "I am injured",
+    "local": "أنا مصاب",
+    "roman": "Ana musab"
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "أين المستشفى؟",
+    "roman": "Ayna al-mustashfa?"
+   },
+   {
+    "en": "Fire!",
+    "local": "حريق!",
+    "roman": "Hariq!"
+   },
+   {
+    "en": "I am lost",
+    "local": "أنا ضائع",
+    "roman": "Ana dai'"
+   }
+  ],
+  "Hindi": [
+   {
+    "en": "Help!",
+    "local": "मदद करो!",
+    "roman": "Madad karo!"
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "एम्बुलेंस बुलाओ",
+    "roman": "Ambulance bulao"
+   },
+   {
+    "en": "Call the police",
+    "local": "पुलिस बुलाओ",
+    "roman": "Police bulao"
+   },
+   {
+    "en": "I need a doctor",
+    "local": "मुझे डॉक्टर चाहिए",
+    "roman": "Mujhe doctor chahiye"
+   },
+   {
+    "en": "I am injured",
+    "local": "मैं घायल हूँ",
+    "roman": "Main ghayal hun"
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "अस्पताल कहाँ है?",
+    "roman": "Aspatal kahan hai?"
+   },
+   {
+    "en": "Fire!",
+    "local": "आग!",
+    "roman": "Aag!"
+   },
+   {
+    "en": "I am lost",
+    "local": "मैं खो गया हूँ",
+    "roman": "Main kho gaya hun"
+   }
+  ],
+  "Turkish": [
+   {
+    "en": "Help!",
+    "local": "İmdat!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Ambulans çağırın!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Polisi çağırın!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Doktora ihtiyacım var",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Yaralıyım",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Hastane nerede?",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Yangın!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Kayboldum",
+    "roman": ""
+   }
+  ],
+  "Thai": [
+   {
+    "en": "Help!",
+    "local": "ช่วยด้วย!",
+    "roman": "Chuay duay!"
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "โทรเรียกรถพยาบาล",
+    "roman": "Thoh riak rot phayaban"
+   },
+   {
+    "en": "Call the police",
+    "local": "โทรเรียกตำรวจ",
+    "roman": "Thoh riak tamruat"
+   },
+   {
+    "en": "I need a doctor",
+    "local": "ฉันต้องการหมอ",
+    "roman": "Chan tong kan maw"
+   },
+   {
+    "en": "I am injured",
+    "local": "ฉันได้รับบาดเจ็บ",
+    "roman": "Chan dai rap bat jep"
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "โรงพยาบาลอยู่ที่ไหน?",
+    "roman": "Rohng phayaban yuu thi nai?"
+   },
+   {
+    "en": "Fire!",
+    "local": "ไฟไหม้!",
+    "roman": "Fai mai!"
+   },
+   {
+    "en": "I am lost",
+    "local": "ฉันหลงทาง",
+    "roman": "Chan long thang"
+   }
+  ],
+  "Swahili": [
+   {
+    "en": "Help!",
+    "local": "Msaada!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Piga simu ambulensi!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Piga simu polisi!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Ninahitaji daktari",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Nimeumia",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Hospitali iko wapi?",
+    "roman": ""
+   },
+   {
+    "en": "I have been robbed",
+    "local": "Nimeporwa",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Moto!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Nimepotea",
+    "roman": ""
+   }
+  ],
+  "Korean": [
+   {
+    "en": "Help!",
+    "local": "살려주세요!",
+    "roman": "Sallyeo juseyo!"
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "구급차 불러주세요",
+    "roman": "Gugeupcha bulleo juseyo"
+   },
+   {
+    "en": "Call the police",
+    "local": "경찰 불러주세요",
+    "roman": "Gyeongchal bulleo juseyo"
+   },
+   {
+    "en": "I need a doctor",
+    "local": "의사가 필요해요",
+    "roman": "Uisaga piryohaeyo"
+   },
+   {
+    "en": "I am injured",
+    "local": "다쳤어요",
+    "roman": "Dachyeosseoyo"
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "병원이 어디에 있나요?",
+    "roman": "Byeongwoni eodie innayo?"
+   },
+   {
+    "en": "Fire!",
+    "local": "불이야!",
+    "roman": "Buriya!"
+   },
+   {
+    "en": "I am lost",
+    "local": "길을 잃었어요",
+    "roman": "Gireul irheosseoyo"
+   }
+  ],
+  "Indonesian": [
+   {
+    "en": "Help!",
+    "local": "Tolong!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Tolong panggil ambulans!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Tolong panggil polisi!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Saya butuh dokter",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Saya terluka",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Di mana rumah sakit?",
+    "roman": ""
+   },
+   {
+    "en": "I have been robbed",
+    "local": "Saya dirampok",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Kebakaran!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Saya tersesat",
+    "roman": ""
+   }
+  ],
+  "Malay": [
+   {
+    "en": "Help!",
+    "local": "Tolong!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Panggil ambulans!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Panggil polis!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Saya perlukan doktor",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Saya cedera",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Di mana hospital?",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Kebakaran!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Saya sesat",
+    "roman": ""
+   }
+  ],
+  "Greek": [
+   {
+    "en": "Help!",
+    "local": "Βοήθεια!",
+    "roman": "Voithia!"
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Καλέστε ασθενοφόρο!",
+    "roman": "Kaleste asthenoforo!"
+   },
+   {
+    "en": "Call the police",
+    "local": "Καλέστε την αστυνομία!",
+    "roman": "Kaleste tin astynomia!"
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Χρειάζομαι γιατρό",
+    "roman": "Chriazomai giatro"
+   },
+   {
+    "en": "I am injured",
+    "local": "Έχω τραυματιστεί",
+    "roman": "Echo travmatistei"
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Πού είναι το νοσοκομείο;",
+    "roman": "Pou einai to nosokomio?"
+   },
+   {
+    "en": "Fire!",
+    "local": "Φωτιά!",
+    "roman": "Fotia!"
+   },
+   {
+    "en": "I am lost",
+    "local": "Έχω χαθεί",
+    "roman": "Echo xathei"
+   }
+  ],
+  "Swedish": [
+   {
+    "en": "Help!",
+    "local": "Hjälp!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Ring en ambulans!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Ring polisen!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Jag behöver en läkare",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Jag är skadad",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Var är sjukhuset?",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Brand!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Jag har gått vilse",
+    "roman": ""
+   }
+  ],
+  "Vietnamese": [
+   {
+    "en": "Help!",
+    "local": "Cứu tôi với!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Gọi xe cấp cứu!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Gọi cảnh sát!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Tôi cần bác sĩ",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Tôi bị thương",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Bệnh viện ở đâu?",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Cháy!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Tôi bị lạc",
+    "roman": ""
+   }
+  ],
+  "Russian": [
+   {
+    "en": "Help!",
+    "local": "Помогите!",
+    "roman": "Pomogite!"
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Вызовите скорую помощь!",
+    "roman": "Vyzovite skoruyu pomoshch!"
+   },
+   {
+    "en": "Call the police",
+    "local": "Позвоните в полицию!",
+    "roman": "Pozvonite v politsiyu!"
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Мне нужен врач",
+    "roman": "Mne nuzhen vrach"
+   },
+   {
+    "en": "I am injured",
+    "local": "Я ранен / ранена",
+    "roman": "Ya ranen / ranena"
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Где больница?",
+    "roman": "Gde bolnitsa?"
+   },
+   {
+    "en": "Fire!",
+    "local": "Пожар!",
+    "roman": "Pozhar!"
+   },
+   {
+    "en": "I am lost",
+    "local": "Я потерялся / потерялась",
+    "roman": "Ya poteryalsya / poteryalas"
+   }
+  ],
+  "Polish": [
+   {
+    "en": "Help!",
+    "local": "Pomocy!",
+    "roman": ""
+   },
+   {
+    "en": "Call an ambulance",
+    "local": "Zadzwońcie po pogotowie!",
+    "roman": ""
+   },
+   {
+    "en": "Call the police",
+    "local": "Zadzwońcie na policję!",
+    "roman": ""
+   },
+   {
+    "en": "I need a doctor",
+    "local": "Potrzebuję lekarza",
+    "roman": ""
+   },
+   {
+    "en": "I am injured",
+    "local": "Jestem ranny / ranna",
+    "roman": ""
+   },
+   {
+    "en": "Where is the hospital?",
+    "local": "Gdzie jest szpital?",
+    "roman": ""
+   },
+   {
+    "en": "Fire!",
+    "local": "Pożar!",
+    "roman": ""
+   },
+   {
+    "en": "I am lost",
+    "local": "Zgubiłem / Zgubiłam się",
+    "roman": ""
+   }
+  ]
+ }
+}

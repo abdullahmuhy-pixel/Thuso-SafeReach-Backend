@@ -3,6 +3,7 @@
 // SafeReach features now live in modules/safety as one product line among several.
 require('dotenv').config();
 
+const path = require('path');
 const express = require('express');
 // Must load before any route runs: forwards async handler errors to the
 // central error handler below instead of crashing the process.
@@ -30,6 +31,11 @@ app.use(helmet({
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:'],
+      // The traveller app looks up places and countries on OpenStreetMap.
+      connectSrc: ["'self'", 'https://overpass-api.de', 'https://nominatim.openstreetmap.org'],
+      manifestSrc: ["'self'"],
+      workerSrc: ["'self'"],
     },
   },
 }));
@@ -39,6 +45,11 @@ app.use(cors({
   origin: allowedOrigins.length ? allowedOrigins : true,
   credentials: true,
 }));
+
+// The traveller web app (app/). Served before the API rate limiter so that
+// loading the page's files never uses up a visitor's API allowance.
+app.use('/app', express.static(path.join(__dirname, 'app'), { maxAge: '1h', index: 'index.html' }));
+app.get('/', (req, res) => res.redirect('/app/'));
 
 app.use(express.json({ limit: '100kb' }));
 

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Thuso Travel</title>
+  <meta name="description" content="Find cheap flights, get alerts when appointment slots open, and travel safely.">
+  <meta name="theme-color" content="#0f6b63">
+  <!-- Where the API lives. "/api" when the API serves this app; set a full URL for static hosting. -->
+  <meta name="api-base" content="/api">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M21 15.5v-2L13.5 9V4a1.5 1.5 0 0 0-3 0v5L3 13.5v2l7.5-2.2V19L8.5 20.5V22l3.5-1 3.5 1v-1.5L13.5 19v-5.7z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 3v3M16 3v3M8 14h3M8 17.5h6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 6 3 8 3 8H3s3-2 3-8M10 20.5h4"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5l9.5 17h-19zM12 10v4.5M12 17.5v.5"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/><path d="M8.5 11h2l1-2 1.5 4 1-2h1.5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 7h13l-3-3M17 17H4l3 3"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  </svg>
+
+  <a class="sr-only" href="#view">Skip to content</a>
+
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="nav">
+      <svg class="icon"><use href="#i-menu"/></svg>
+    </button>
+    <a class="brand" href="#/home"><span class="brand-mark" id="brand-mark">T</span><span class="brand-name" id="brand-name">Thuso Travel</span></a>
+    <span class="spacer"></span>
+    <button class="sos-top" id="sos-top" aria-label="Emergency help">
+      <svg class="icon sm"><use href="#i-phone"/></svg>SOS
+    </button>
+    <a class="icon-btn" href="#/home/alerts" id="alerts-btn" aria-label="Alerts">
+      <svg class="icon"><use href="#i-bell"/></svg><span class="dot hidden" id="alerts-dot"></span>
+    </a>
+    <button class="icon-btn" id="theme-btn" aria-label="Switch to dark theme"><svg class="icon"><use href="#i-moon"/></svg></button>
+    <a class="icon-btn" href="#/profile" aria-label="Profile"><svg class="icon"><use href="#i-user"/></svg></a>
+  </header>
+
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="#/home" data-route="home"><svg class="icon"><use href="#i-home"/></svg><span class="label">Home</span></a>
+    <a href="#/flights" data-route="flights" data-module="flights"><svg class="icon"><use href="#i-plane"/></svg><span class="label">Flights</span></a>
+    <a href="#/appointments" data-route="appointments" data-module="appointments"><svg class="icon"><use href="#i-calendar"/></svg><span class="label">Appointments</span></a>
+    <a href="#/safety" data-route="safety" data-module="safety"><svg class="icon"><use href="#i-shield"/></svg><span class="label">Safety</span></a>
+    <a href="#/trips" data-route="trips"><svg class="icon"><use href="#i-route"/></svg><span class="label">Trips</span></a>
+    <div class="nav-extra">
+      <a href="#/profile" data-route="profile"><svg class="icon"><use href="#i-user"/></svg><span class="label">Profile and settings</span></a>
+    </div>
+  </nav>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="offline-bar hidden" id="offline-bar" role="status">You are offline. SOS, check-ins and reports will be sent when you reconnect.</div>
+
+  <main id="view" tabindex="-1" aria-live="polite"></main>
+
+  <button class="sos-fab" id="sos-fab" aria-label="Emergency help">SOS</button>
+</body>
+</html>

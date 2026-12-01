@@ -58,8 +58,9 @@ modules/
   appointments/      appointment watches, worker API, alert rules, staff desk
 workers/
   slotwatch/         Python + Playwright worker that checks government portals
+app/                 the redesigned traveller web app, served at /app/ (see below)
 seed/  tests/  docs/
-index.html, coordinator.html, website.html, api.js, sw.js   current web pages (GitHub Pages)
+index.html, coordinator.html, website.html, api.js, sw.js   original SafeReach pages (kept until the agency desk replaces them)
 ```
 
 Each module is a folder that exports `{ id, name, description, required, mounts, start }`.
@@ -112,6 +113,23 @@ Only pushes to `main` redeploy the API on Render and republish the pages.
   the first ones; after that an admin creates them through the Users tab or
   `POST /api/admin/users`. They sign in through a separate login so two-factor
   authentication cannot be skipped.
+
+## Traveller web app (`app/`)
+
+One app for every screen size, with no build step (plain ES modules, served
+by the API at `/app/`):
+
+| Screen | Navigation |
+|---|---|
+| Phone (under 640 px) | Bottom tab bar, floating SOS button |
+| Tablet (640 to 1023 px) | Icon rail on the left, SOS in the top bar |
+| Laptop and desktop (1024 px and up) | Hamburger menu that opens the side menu: it covers the page on laptops and pushes the page aside on wide screens (remembered) |
+
+Sections: Home (alerts inbox, check-in, next trip), Flights, Appointments,
+Safety (SOS, check-in, reports, help near me, emergency numbers with
+sources, guide, phrases, safety profile), Trips and Profile. It works offline
+for the app shell, and SOS, check-in updates and reports are queued until a
+connection returns. The brand name comes from `GET /api/platform`.
 
 ## Main endpoints
 

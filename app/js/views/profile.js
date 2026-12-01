@@ -1,0 +1,122 @@
+// Profile: sign in / create account, password, settings.
+import { post, patch, session, apiBase, setApiBase, queuedCount } from '../core/api.js';
+import { store } from '../core/store.js';
+import { h, icon, sheet, toast, formData, confirmSheet } from '../core/ui.js';
+
+export const title = 'Profile';
+let themeHandler = () => {};
+export function setThemeHandler(fn) { themeHandler = fn; }
+
+const PASSWORD_RULE = 'At least 8 characters with a capital letter, a number and one of @ $ ! % * ? &';
+
+// ── Sign-in sheet, usable from any view ─────────────────────────────────────
+export function openAuth(mode = 'signin', onDone) {
+  sheet(mode === 'signin' ? 'Sign in' : 'Create your account', close => {
+    const err = h('div.notice.danger.hidden');
+    const fail = e => { err.textContent = e.message; err.classList.remove('hidden'); };
+    const form = h('form.form', { novalidate: true },
+      err,
+      mode === 'register' ? h('label.field', 'Full name', h('input', { name: 'fullName', autocomplete: 'name', required: true })) : null,
+      h('label.field', 'Mobile number', h('input', { name: 'phoneNumber', type: 'tel', autocomplete: 'tel', placeholder: '+27821234567', required: true })),
+      h('label.field', 'Password', h('input', { name: 'password', type: 'password', autocomplete: mode === 'signin' ? 'current-password' : 'new-password', required: true })),
+      mode === 'register' ? h('p.small.muted', PASSWORD_RULE) : null,
+      h('button.btn.block', { type: 'submit' }, mode === 'signin' ? 'Sign in' : 'Create account'),
+      h('button.btn.ghost.block', { type: 'button', onclick: () => { close(); openAuth(mode === 'signin' ? 'register' : 'signin', onDone); } },
+        mode === 'signin' ? 'New here? Create an account' : 'Already have an account? Sign in'));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const d = formData(form);
+      d.phoneNumber = d.phoneNumber.replace(/[\s-]/g, '');
+      const btn = form.querySelector('button[type=submit]');
+      btn.disabled = true;
+      try {
+        const r = await post(mode === 'signin' ? '/auth/login' : '/auth/register', d, { auth: false });
+        session.set(r.token, r.user);
+        close();
+        toast(mode === 'signin' ? 'Signed in' : 'Account created');
+        if (onDone) onDone();
+      } catch (ex) { fail(ex); btn.disabled = false; }
+    });
+    return form;
+  });
+}
+
+// Placeholder shown by features that need an account.
+export function signInPrompt(text) {
+  return h('div.card', h('div.empty', icon('user'), h('p', text),
+    h('div.row', { style: 'justify-content:center' },
+      h('button.btn', { onclick: () => openAuth('signin') }, 'Sign in'),
+      h('button.btn.secondary', { onclick: () => openAuth('register') }, 'Create account'))));
+}
+
+function changePassword() {
+  sheet('Change password', close => {
+    const err = h('div.notice.danger.hidden');
+    const form = h('form.form',
+      err,
+      h('label.field', 'Current password', h('input', { name: 'currentPassword', type: 'password', autocomplete: 'current-password' })),
+      h('label.field', 'New password', h('input', { name: 'newPassword', type: 'password', autocomplete: 'new-password' })),
+      h('p.small.muted', PASSWORD_RULE),
+      h('button.btn.block', { type: 'submit' }, 'Save new password'));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      try {
+        const r = await patch('/auth/password', formData(form));
+        if (r.token) session.set(r.token, session.user);
+        close();
+        toast('Password changed');
+      } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+    });
+    return form;
+  });
+}
+
+function settingRow(label, desc, control) {
+  return h('li', h('div.row.between', h('div', { style: 'flex:1;min-width:200px' }, h('b', label), desc ? h('div.small.muted', desc) : null), control));
+}
+
+export async function render(view, route, ctx) {
+  const user = session.user;
+  view.append(h('div.page-head', h('div', h('h1', 'Profile and settings'))));
+
+  const account = user
+    ? h('div.card',
+      h('div.row', h('span.brand-mark', (user.fullName || '?')[0]), h('div', h('b', user.fullName), h('div.small.muted', user.phoneNumber))),
+      h('div.row', { style: 'margin-top:14px' },
+        h('button.btn.secondary', { onclick: changePassword }, 'Change password'),
+        h('button.btn.secondary', { onclick: async () => { if (await confirmSheet('Sign out', 'Sign out on this device?', 'Sign out')) { session.clear(); toast('Signed out'); } } },
+          icon('logout', 'sm'), 'Sign out')))
+    : signInPrompt('Sign in to save price watches, get appointment alerts and use check-ins and SOS alerts.');
+
+  const theme = store.get('theme', 'system');
+  const themeSelect = h('select', { 'aria-label': 'Theme', style: 'width:auto', onchange: e => { store.set('theme', e.target.value); themeHandler(e.target.value); } },
+    ['system', 'light', 'dark'].map(t => h('option', { value: t, selected: t === theme }, t === 'system' ? 'Match device' : t[0].toUpperCase() + t.slice(1))));
+
+  const shakeOn = store.get('shake', false);
+  const shake = h('input', { type: 'checkbox', checked: shakeOn, 'aria-label': 'Shake to open SOS',
+    onchange: async e => {
+      if (e.target.checked && typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        try { if (await DeviceMotionEvent.requestPermission() !== 'granted') { e.target.checked = false; toast('Motion access was not allowed'); return; } } catch { e.target.checked = false; return; }
+      }
+      store.set('shake', e.target.checked);
+      toast(e.target.checked ? 'Shake to SOS is on' : 'Shake to SOS is off');
+    } });
+
+  const apiInput = h('input', { value: store.get('apiBase') || '', placeholder: apiBase(), style: 'max-width:340px' });
+
+  view.append(account,
+    h('div.card', h('h2', 'Settings'), h('ul.list',
+      settingRow('Theme', null, themeSelect),
+      settingRow('Shake to SOS', 'Shake your phone firmly to open the SOS screen. A 5-second countdown lets you cancel before your coordinators are alerted.', shake),
+      settingRow('Queued actions', 'SOS alerts, check-in updates and reports waiting for a connection.', h('b', String(queuedCount()))),
+      settingRow('Server address', 'Only change this if your agency gives you a different address.',
+        h('div.row', apiInput, h('button.btn.sm.secondary', { onclick: () => { setApiBase(apiInput.value.trim()); toast('Saved. Reloading'); setTimeout(() => location.reload(), 600); } }, 'Save'))),
+      settingRow('Data on this device', 'Trips, safety profile, saved places and settings.',
+        h('button.btn.sm.secondary', { onclick: async () => {
+          if (!await confirmSheet('Clear data on this device', 'This removes trips, your safety profile and settings from this device. Your account and server data stay.', 'Clear', { danger: true })) return;
+          Object.keys(localStorage).filter(k => k.startsWith('tt_') && k !== 'tt_token' && k !== 'tt_user').forEach(k => localStorage.removeItem(k));
+          toast('Cleared'); setTimeout(() => location.reload(), 600);
+        } }, 'Clear'))),
+    ),
+    h('p.small.muted', { style: 'margin-top:16px' }, `${ctx.brand.name}. Emergency services come first: in danger, call the local emergency number before using this app.`));
+}

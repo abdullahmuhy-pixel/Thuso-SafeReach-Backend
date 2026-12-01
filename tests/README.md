@@ -32,6 +32,7 @@ or `.env` file is needed.
 | `flights.api.test.js` | Flight search and calendar over HTTP, price watches (ownership, limits, pause/resume), the price robot raising alerts, expiry, the alert inbox |
 | `appointments.unit.test.js` | Catalogue, watch input rules, slot filters, change detection (new, still open, gone, CAPTCHA ignored), alert wording, field encryption |
 | `appointments.api.test.js` | Watches with encrypted identity never echoed, consent and limits, privacy, worker token, worker results reaching the inbox, one result fanning out to a group, the staff desk with branch scoping |
+| `app.data.test.js` | Traveller app: every emergency number has a source, core markets checked, audit corrections kept, hands-only CPR advice, phrases complete, no emoji, service worker caches every module, app served at `/app/` with the right security policy |
 | `platform.api.test.js` | Brand settings, module registry rules (unique paths, mount order, `MODULES` switch), `GET /api/platform`, old SafeReach paths still answering |
 | `models.test.js` | Mongoose schema rules and that secrets are never serialised (needs no database) |
 
