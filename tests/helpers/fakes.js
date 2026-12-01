@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let seq = 1;
 const oid = () => (seq++).toString(16).padStart(24, '0'); // always a valid 24-char hex ObjectId
 
-const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], stayRequests: [], documents: [], documentBlobs: {}, documentFolders: [], agencyClients: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, pushSubs: [], failNext: new Set() };
+const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], stayRequests: [], documents: [], documentBlobs: {}, documentFolders: [], agencyClients: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, pushSubs: [], agencyPlans: [], agencySubs: [], failNext: new Set() };
 
 // Lets a test make one repository method throw once, to prove the API
 // survives an unexpected failure instead of crashing.
@@ -134,6 +134,31 @@ const CheckInRepository = {
 };
 
 const NotificationDispatcher = { dispatchAlert: async alert => { state.dispatched.push(alert); } };
+
+const SubscriptionRepository = {
+  async plans() {
+    if (!state.agencyPlans.length) state.agencyPlans = require('../../modules/agency/services/plans').DEFAULT_PLANS.map(p => ({ _id: oid(), active: true, ...p }));
+    return clone([...state.agencyPlans].sort((a, b) => a.maxClients - b.maxClients));
+  },
+  async updatePlan(code, fields) { const p = state.agencyPlans.find(x => x.code === code); if (!p) return null; Object.assign(p, clone(fields)); return clone(p); },
+  async findByUser(userId) { const s = state.agencySubs.find(x => x.userId === String(userId)); return s ? clone(s) : null; },
+  async createIfMissing(userId, fields) {
+    let s = state.agencySubs.find(x => x.userId === String(userId));
+    if (!s) { s = { _id: oid(), nextPlanCode: null, pending: null, history: [], ...clone(fields), userId: String(userId) }; state.agencySubs.push(s); }
+    return clone(s);
+  },
+  async update(userId, fields, event = null) {
+    const s = state.agencySubs.find(x => x.userId === String(userId)); if (!s) return null;
+    Object.assign(s, clone(fields)); if (event) s.history.push({ at: new Date(), ...clone(event) });
+    return clone(s);
+  },
+  async findByPendingQuote(qid) { const s = state.agencySubs.find(x => x.pending && String(x.pending.quoteId) === String(qid)); return s ? clone(s) : null; },
+  async list() {
+    return state.agencySubs.map(s => { const u = state.users.find(x => String(x._id) === s.userId); return { ...clone(s), userId: u ? { _id: u._id, fullName: u.fullName, agencyName: u.agencyName, phoneNumber: u.phoneNumber } : s.userId }; });
+  },
+  async listPaid() { return clone(state.agencySubs.filter(s => s.status === 'active')); },
+  async deleteByUser(userId) { state.agencySubs = state.agencySubs.filter(s => s.userId !== String(userId)); },
+};
 
 const PushSubscriptionRepository = {
   async upsert(d) {
@@ -405,6 +430,8 @@ function reset() {
   state.agencyClients = [];
   for (const k of ['customers', 'trips', 'quotes', 'bookings']) state[k] = [];
   state.pushSubs = [];
+  state.agencyPlans = [];
+  state.agencySubs = [];
   state.counters = {};
   state.failNext.clear();
 }
@@ -436,10 +463,11 @@ function installAll() {
   replaceModule(projectFile('modules/agency/repositories/AgencyRepository'), AgencyRepository);
   replaceModule(projectFile('modules/stays/repositories/StayRequestRepository'), StayRequestRepository);
   replaceModule(projectFile('core/push/PushSubscriptionRepository'), PushSubscriptionRepository);
+  replaceModule(projectFile('modules/agency/repositories/SubscriptionRepository'), SubscriptionRepository);
   replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
   // 127.0.0.1; they are a library concern, not something we are testing here.
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());
 }
 
-module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyClientRepository, AgencyRepository, StayRequestRepository, PushSubscriptionRepository, ROOT };
+module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyClientRepository, AgencyRepository, StayRequestRepository, PushSubscriptionRepository, SubscriptionRepository, ROOT };

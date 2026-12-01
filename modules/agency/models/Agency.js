@@ -49,6 +49,8 @@ const Quote = mongoose.model('Quote', new Schema({
   bookingId: id('Booking'),
   ngoBranch: id('NGOBranch'),
   createdBy: id('User'),
+  // Set on agency plan invoices: { userId, kind, planCode, periodStart, periodEnd }
+  subscription: { type: Schema.Types.Mixed, default: null },
 }, { timestamps: true }));
 
 const paymentSchema = new Schema({

@@ -50,6 +50,8 @@ export async function request(path, { method = 'GET', body, auth = true } = {}) 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && session.token) session.clear();
+    // An agency reached its plan's limit: the app offers an upgrade.
+    if (res.status === 402 && data.upgrade) window.dispatchEvent(new CustomEvent('plan-limit', { detail: { message: data.error, code: data.code } }));
     throw new ApiError(data.error || `Request failed (${res.status})`, res.status);
   }
   return data;

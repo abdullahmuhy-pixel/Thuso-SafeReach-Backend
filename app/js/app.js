@@ -3,8 +3,8 @@
 import { refreshPush } from './core/push.js';
 import { get, session, onSessionChange, flushQueue } from './core/api.js';
 import { store } from './core/store.js';
-import { errorBox, toast } from './core/ui.js';
-import { parseHash } from './core/router.js';
+import { errorBox, toast, h, sheet } from './core/ui.js';
+import { parseHash, go } from './core/router.js';
 import { initNative, isNative, setStatusBar } from './core/native.js';
 import * as home from './views/home.js';
 import * as flights from './views/flights.js';
@@ -128,6 +128,14 @@ async function onOnline() {
   if (sent) toast(`${sent} queued action${sent > 1 ? 's' : ''} sent`);
 }
 window.addEventListener('online', onOnline);
+window.addEventListener('plan-limit', e => {
+  if (document.querySelector('.sheet-wrap[data-plan]')) return;
+  const close = sheet('Agency plan', c => h('div.form',
+    h('p', { style: 'margin:0' }, e.detail.message),
+    h('div.row', h('button.btn', { onclick: () => { c(); go('profile/plan'); } }, 'See plans'), h('button.btn.ghost', { onclick: c }, 'Not now'))));
+  const wrap = document.querySelector('.sheet-wrap:last-of-type'); if (wrap) wrap.dataset.plan = '1';
+  return close;
+});
 window.addEventListener('offline', () => offlineBar.classList.remove('hidden'));
 
 // ── Boot ────────────────────────────────────────────────────────────────────

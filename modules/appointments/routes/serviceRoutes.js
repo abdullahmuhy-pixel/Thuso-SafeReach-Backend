@@ -36,8 +36,8 @@ router.get('/services/:id', (req, res) => {
 router.post('/requests', authenticate, async (req, res) => {
   const v = validateRequest(req.body, today());
   if (!v.ok) return res.status(400).json({ error: v.error });
-  const who = await resolveClient(req.user, req.body.clientId);
-  if (who.error) return res.status(who.status).json({ error: who.error });
+  const who = await resolveClient(req.user, req.body.clientId, { booking: true });
+  if (who.error) return res.status(who.status).json({ error: who.error, ...(who.upgrade ? { upgrade: true, code: who.code } : {}) });
   const max = isAgency(req.user) ? MAX_OPEN_PER_AGENCY : MAX_OPEN_PER_MEMBER;
   if (req.user.role === 'member' && await ServiceRequestRepository.countOpenByUser(req.user._id) >= max) {
     return res.status(409).json({ error: `You can have up to ${max} open booking requests` });

@@ -15,6 +15,7 @@ const StayRequestRepository = require('../../stays/repositories/StayRequestRepos
 const { OPEN: STAY_OPEN, travellerView: stayView } = require('../../stays/services/rules');
 const { isAgency } = require('../services/clientAccess');
 const { validateClient, MAX_CLIENTS } = require('../services/clients');
+const agencyPlans = require('../../agency/services/subscriptions');
 const { travellerView, OPEN } = require('../services/requests');
 
 const router = express.Router();
@@ -42,6 +43,8 @@ router.post('/clients', authenticate, agencyOnly, async (req, res) => {
   if (await AgencyClientRepository.countByOwner(req.user._id) >= MAX_CLIENTS) {
     return res.status(409).json({ error: `You can keep up to ${MAX_CLIENTS} clients. Remove ones you no longer work with.` });
   }
+  const allowed = await agencyPlans.canAddClient(req.user);
+  if (!allowed.ok) return res.status(402).json({ error: allowed.error, code: allowed.code, upgrade: true });
   const c = await AgencyClientRepository.create({ ...v.client, ownerId: req.user._id, consentAt: new Date() });
   res.status(201).json({ client: view(c) });
 });

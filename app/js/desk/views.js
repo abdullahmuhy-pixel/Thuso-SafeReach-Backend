@@ -204,6 +204,45 @@ function resetPassword(u) {
   });
 }
 
+// ── Agency plans (admins) ───────────────────────────────────────────────────
+const PLAN_STATUS = { trial: ['', 'Free trial'], active: ['ok', 'Active'], past_due: ['warn', 'Payment due'], expired: ['danger', 'Ended'] };
+const amount = (c, cur) => `${cur} ${(c / 100).toFixed(2)}`;
+const grid = (cols, rows) => table(cols, rows.map(cells => h('tr', cells.map((c, i) => td(cols[i] || ' ', c)))));
+async function plans(view, route, ctx) {
+  if (!ctx.isAdmin) { view.append(errorBox('Only admins can manage agency plans.')); return; }
+  const r = await get('/agency/plans');
+  const edit = p => sheet(`${p.name} plan`, close => {
+    const form = h('form.form',
+      h('label.field', 'Name', h('input', { name: 'name', value: p.name, maxlength: 40, required: true })),
+      h('div.cols',
+        h('label.field', 'Up to how many clients', h('input', { name: 'maxClients', type: 'number', min: 1, max: 1000, value: p.maxClients, required: true })),
+        h('label.field', `Monthly price (${r.currency}, excluding VAT)`, h('input', { name: 'monthlyPrice', inputmode: 'decimal', value: (p.monthlyCents / 100).toFixed(2), required: true }))),
+      h('label.row', { style: 'gap:8px' }, h('input', { type: 'checkbox', name: 'active', checked: p.active !== false }), 'On sale'),
+      h('p.small.muted', { style: 'margin:0' }, 'New prices apply to new plans, upgrades and the next renewal. Invoices already sent keep their amount.'),
+      h('button.btn', { type: 'submit' }, 'Save'));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const d = formData(form);
+      try { await patch(`/agency/plans/${p.code}`, { name: d.name, maxClients: Number(d.maxClients), monthlyPrice: d.monthlyPrice, active: d.active }); close(); toast('Plan saved'); ctx.render(); }
+      catch (ex) { toast(ex.message); }
+    });
+    return form;
+  });
+  view.append(head('Agency plans', 'Monthly fees for agency accounts, by how many clients they keep'),
+    grid(['Plan', 'Clients', 'Price a month', 'On sale', ''], r.plans.map(p => [
+      h('b', p.name), `Up to ${p.maxClients}`, amount(p.monthlyCents, r.currency),
+      p.active !== false ? h('span.badge.ok', 'Yes') : h('span.badge', 'No'),
+      h('button.btn.sm.secondary', { onclick: () => edit(p) }, 'Edit')])),
+    h('h2', { style: 'margin:24px 0 12px' }, 'Agencies'),
+    r.subscriptions.length ? grid(['Agency', 'Plan', 'Clients', 'Status', 'Until', 'Waiting'], r.subscriptions.map(s => {
+      const [tone, label] = PLAN_STATUS[s.status] || ['', s.status];
+      return [h('div', h('b', s.agency || 'Unknown'), h('div.small.muted', s.phone || '')), s.planName, `${s.clients} of ${s.maxClients}`,
+        h('span.badge' + (tone ? '.' + tone : ''), label), s.periodEnd,
+        s.pending ? `${s.pending.kind === 'renewal' ? 'Renewal' : s.pending.kind === 'upgrade' ? 'Upgrade' : 'New plan'}, ${amount(s.pending.amountCents, r.currency)}` : ''];
+    })) : h('div.card', empty('users', 'No agency accounts yet.')),
+    h('p.small.muted', { style: 'margin-top:12px' }, 'Plan invoices are quotes. When an agency pays by bank transfer, record the payment on its booking in Bookings and the plan switches on.'));
+}
+
 // ── Branches (admins) ───────────────────────────────────────────────────────
 async function branches(view, route, ctx) {
   if (!ctx.isAdmin) { view.append(errorBox('Only admins can manage branches.')); return; }
@@ -302,6 +341,7 @@ async function more(view, route, ctx) {
     ctx.modules.includes('stays') ? ['#/stays', 'bed', 'Hotels and car hire'] : null,
     ctx.isAdmin ? ['#/staff', 'key', 'Staff and accounts'] : null,
     ctx.isAdmin ? ['#/branches', 'building', 'Branches'] : null,
+    ctx.isAdmin && ctx.modules.includes('agency') ? ['#/plans', 'wallet', 'Agency plans'] : null,
     ['#/account', 'user', 'My account'],
   ].filter(Boolean);
   view.append(head('More'), h('div.grid.two', items.map(([href, ic, label]) => h('a.card.link.tool', { href }, h('span.tool-icon', icon(ic)), h('div', h('h3', { style: 'margin:10px 0 0' }, label))))));
@@ -321,6 +361,7 @@ export const ROUTES = {
   appointments: { title: 'Slot alerts', render: appointments, nav: 'requests' },
   staff: { title: 'Staff', render: staff },
   branches: { title: 'Branches', render: branches },
+  plans: { title: 'Agency plans', render: plans },
   account: { title: 'My account', render: account },
   more: { title: 'More', render: more },
 };

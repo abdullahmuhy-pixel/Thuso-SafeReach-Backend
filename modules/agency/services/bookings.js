@@ -25,6 +25,8 @@ async function acceptQuote(quote) {
 async function refreshStatus(booking) {
   const state = bookingState(booking);
   if (state.status !== booking.status) await AgencyRepository.setBookingStatus(booking._id, state.status);
+  // A paid agency plan invoice switches the plan on.
+  if (state.status === 'paid') await require('./subscriptions').onBookingPaid(booking);
   return { ...state };
 }
 

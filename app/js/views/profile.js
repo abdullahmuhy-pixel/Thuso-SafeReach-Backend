@@ -1,8 +1,9 @@
 // Profile: sign in / create account, password, settings.
-import { post, patch, request, session, apiBase, setApiBase, queuedCount } from '../core/api.js';
+import { get, post, patch, request, session, apiBase, setApiBase, queuedCount } from '../core/api.js';
+import { go } from '../core/router.js';
 import { store } from '../core/store.js';
 import { pushControl, disablePush } from '../core/push.js';
-import { h, icon, sheet, toast, formData, confirmSheet } from '../core/ui.js';
+import { h, icon, sheet, toast, formData, confirmSheet, errorBox, skeleton } from '../core/ui.js';
 
 export const title = 'Profile';
 let themeHandler = () => {};
@@ -133,7 +134,82 @@ function settingRow(label, desc, control) {
   return h('li', h('div.row.between', h('div', { style: 'flex:1;min-width:200px' }, h('b', label), desc ? h('div.small.muted', desc) : null), control));
 }
 
+
+// ── Agency plan ─────────────────────────────────────────────────────────────
+// Agency accounts pay monthly by how many clients they keep. Invoices are
+// ordinary quotes, paid in Trips > Quotes.
+const PLAN_STATUS = { trial: ['brand', 'Free trial'], active: ['ok', 'Active'], past_due: ['warn', 'Payment due'], expired: ['danger', 'Ended'], none: ['', 'No plan'] };
+const price = (cents, cur) => `${cur} ${(cents / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const day = d => new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+function planSummary(p, { compact = false } = {}) {
+  const s = p.subscription;
+  const [tone, label] = PLAN_STATUS[s.status] || PLAN_STATUS.none;
+  const pct = Math.min(100, Math.round((p.clients / Math.max(1, s.maxClients)) * 100));
+  const when = s.status === 'trial' ? `Trial ends ${day(s.periodEnd)}`
+    : s.status === 'active' ? `Renews ${day(s.periodEnd)}`
+    : s.status === 'past_due' ? `Pay by ${day(s.endsOn)} to keep adding clients`
+    : `Ended ${day(s.periodEnd)}`;
+  const next = s.nextPlanCode ? p.plans.find(x => x.code === s.nextPlanCode) : null;
+  return h('div',
+    h('div.row.between', h('div', h('b', s.planName), h('div.small.muted', when)), h('span.badge' + (tone ? '.' + tone : ''), label)),
+    h('div.progress', { role: 'progressbar', 'aria-valuenow': p.clients, 'aria-valuemax': s.maxClients, 'aria-label': 'Clients used' }, h('span', { style: `width:${pct}%` })),
+    h('div.small', `${p.clients} of ${s.maxClients} clients`),
+    next ? h('div.small.muted', `Changes to ${next.name} on ${day(s.periodEnd)}.`) : null,
+    s.pending && !compact ? h('div.notice', { style: 'margin:12px 0 0' },
+      h('b', 'Invoice waiting. '), `${price(s.pending.amountCents, p.currency)} for ${(p.plans.find(x => x.code === s.pending.planCode) || {}).name || 'your plan'}. `,
+      h('a', { href: '#/trips/quotes' }, 'Pay it in Trips')) : null);
+}
+
+export async function agencyPlanCard() {
+  const box = h('div.card', skeleton(1));
+  get('/agency/plan').then(p => {
+    box.replaceChildren(h('h2', 'Agency plan'), planSummary(p, { compact: true }),
+      h('a.btn.secondary.sm', { href: '#/profile/plan', style: 'margin-top:12px' }, p.subscription.status === 'active' ? 'Change plan' : 'See plans'));
+  }).catch(e => box.replaceChildren(errorBox(e)));
+  return box;
+}
+
+async function planPage(view) {
+  view.append(h('a.btn.ghost.sm', { href: '#/profile', style: 'padding-left:0;margin-bottom:6px' }, 'Back to Profile'), h('h1', 'Agency plan'));
+  const user = session.user;
+  if (!user || user.accountType !== 'agency') { view.append(h('div.card', h('p', 'Plans are for agency accounts. Change your account type in Profile to book for clients.'))); return; }
+  const box = h('div', skeleton(2));
+  view.append(box);
+  let p;
+  try { p = await get('/agency/plan'); } catch (e) { box.replaceChildren(errorBox(e)); return; }
+  const vat = p.vatRate ? ` plus ${Math.round(p.vatRate * 1000) / 10}% VAT` : '';
+  const choose = async plan => {
+    const c = plan.choice;
+    const msg = c.kind === 'upgrade' ? `Upgrade to ${plan.name} now. You pay ${price(c.amountCents, p.currency)}${vat} for the rest of this month, then ${price(plan.monthlyCents, p.currency)} a month.`
+      : c.kind === 'change' ? `Move to ${plan.name} from ${day(c.periodStart)}. Nothing to pay now; renewals will be ${price(plan.monthlyCents, p.currency)} a month.`
+      : `Start ${plan.name}: ${price(plan.monthlyCents, p.currency)}${vat} a month, from the day you pay.`;
+    if (!await confirmSheet(plan.name, msg, c.kind === 'change' ? 'Switch at renewal' : 'Get invoice')) return;
+    try {
+      const r = await post('/agency/plan/choose', { planCode: plan.code });
+      if (r.quote) { toast('Invoice ready. Accept it and pay to switch the plan on.'); go('trips/quotes'); }
+      else { toast(r.kind === 'change' ? `You move to ${plan.name} at renewal` : `${plan.name} is active`); view.replaceChildren(); planPage(view); }
+    } catch (e) { toast(e.message); }
+  };
+  const actionFor = plan => {
+    if (plan.current) return h('span.badge.ok', 'Your plan');
+    const c = plan.choice;
+    if (c.error) return h('span.small.muted', { style: 'max-width:220px;text-align:right' }, c.error);
+    const label = c.kind === 'upgrade' ? `Upgrade, ${price(c.amountCents, p.currency)} now` : c.kind === 'change' ? 'Switch at renewal' : 'Choose';
+    return h('button.btn.sm' + (c.kind === 'change' ? '.secondary' : ''), { onclick: () => choose(plan) }, label);
+  };
+  box.replaceChildren(
+    h('div.card', planSummary(p)),
+    h('div.card', { style: 'margin-top:16px' }, h('h2', 'Plans'),
+      h('p.small.muted', { style: 'margin-top:0' }, `Monthly, by how many clients you keep${vat ? ` (prices exclude VAT)` : ''}. Upgrading starts straight away; moving to a smaller plan starts at your next renewal.`),
+      h('ul.list', p.plans.map(plan => h('li.row.between', { style: 'gap:12px;flex-wrap:wrap' },
+        h('div', h('b', plan.name), h('div.small.muted', `Up to ${plan.maxClients} clients`)),
+        h('div.row', { style: 'gap:12px' }, h('b', `${price(plan.monthlyCents, p.currency)}/month`), actionFor(plan)))))),
+    h('p.small.muted', { style: 'margin-top:12px' }, 'Plans are paid like any quote: accept it in Trips > Quotes, then pay by card or bank transfer. Clients you already have stay if a plan ends, but adding clients and booking for them stops until you renew.'));
+}
+
 export async function render(view, route, ctx) {
+  if (route.rest && route.rest[0] === 'plan') return planPage(view);
   const user = session.user;
   view.append(h('div.page-head', h('div', h('h1', 'Profile and settings'))));
 
@@ -167,6 +243,7 @@ export async function render(view, route, ctx) {
   const apiInput = h('input', { value: store.get('apiBase') || '', placeholder: apiBase(), style: 'max-width:340px' });
 
   view.append(account,
+    user && user.role === 'member' && user.accountType === 'agency' ? await agencyPlanCard() : null,
     h('div.card', h('h2', 'Settings'), h('ul.list',
       session.signedIn ? (() => { const p = pushControl('app'); return h('li.row.between', { style: 'gap:12px;align-items:flex-start' },
         h('div', h('b', 'Notifications on this device'), h('div.small.muted', 'Appointment slots, flight price drops, quotes and updates on your requests.'), p.note), p.control); })() : null,
