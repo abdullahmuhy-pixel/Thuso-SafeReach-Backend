@@ -174,7 +174,7 @@ Replace the three pages with one app and one staff desk.
 | 1 | Platform foundation: modules, registry, brand settings, `/api/platform`, CI on all branches | Done (this branch) |
 | 2 | Flights module: providers, search API, price-watch robot, tests | Done |
 | 3 | Appointments module: API, slotwatch worker moved in and connected | Done |
-| 4 | Web app redesign: traveller app and agency desk | Next |
+| 4 | Web app redesign: traveller app and agency desk (decisions in `docs/SAFEREACH_AUDIT.md`) | Next |
 | 5 | Agency module: customers, trips, quotes, payments | |
 | 6 | Launch: own repository and name, domain, production hosting, privacy policy | |
 
