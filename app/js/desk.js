@@ -116,12 +116,13 @@ themeBtn.addEventListener('click', () => { const t = document.documentElement.da
 // The stream says what changed; the open screen refetches through the
 // normal, branch-scoped API. If the stream drops, poll every 30 s.
 const RELEVANT = {
-  live: ['sos', 'sos_resolved', 'checkin_escalated', 'incident', 'incident_reviewed', 'appointment_slots'],
+  live: ['sos', 'sos_resolved', 'checkin_escalated', 'incident', 'incident_reviewed', 'appointment_slots', 'service_request'],
   quotes: ['quote_accepted'], quote: ['quote_accepted', 'payment_received'],
   bookings: ['quote_accepted', 'payment_received'], booking: ['payment_received'], reports: ['quote_accepted', 'payment_received'],
   incidents: ['incident', 'incident_reviewed', 'checkin_escalated'],
   checkins: ['checkin_escalated'],
   appointments: ['appointment_slots'],
+  requests: ['service_request'], request: ['service_request'],
 };
 let streamAbort = null, retryMs = 2000, pollTimer = null, refreshTimer = null;
 

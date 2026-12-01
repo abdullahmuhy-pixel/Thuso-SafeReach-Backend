@@ -1,6 +1,11 @@
-// Appointments: alerts when government appointment slots open (Spain first).
+// Appointments: booking help for government services (any country we cover)
+// and alerts when hard-to-get slots open (Spain).
+//   #/appointments                 services, by country
+//   #/appointments/service/<id>    what it involves, and ask us to book it
+//   #/appointments/requests        my booking requests
+//   #/appointments/watches | new   slot alerts
 import { get, post, patch, del, session } from '../core/api.js';
-import { h, icon, toast, empty, skeleton, errorBox, formData, confirmSheet, relTime } from '../core/ui.js';
+import { h, icon, toast, empty, skeleton, errorBox, formData, confirmSheet, relTime, isoToday } from '../core/ui.js';
 import { go } from '../core/router.js';
 import { signInPrompt } from './profile.js';
 
@@ -10,7 +15,138 @@ let catalogPromise = null;
 const catalog = () => (catalogPromise ||= get('/appointments/catalog', { auth: false }).catch(e => { catalogPromise = null; throw e; }));
 
 function tabs(active) {
-  return h('div.tabs', [['watches', 'My alerts'], ['new', 'New alert']].map(([id, l]) => h('a', { href: '#/appointments/' + id, 'aria-current': id === active ? 'page' : null }, l)));
+  return h('div.tabs', [['services', 'Services'], ['requests', 'My requests'], ['watches', 'Slot alerts'], ['new', 'New alert']]
+    .map(([id, l]) => h('a', { href: '#/appointments/' + id, 'aria-current': id === active ? 'page' : null }, l)));
+}
+
+let servicesPromise = null;
+const services = () => (servicesPromise ||= get('/appointments/services', { auth: false }).catch(e => { servicesPromise = null; throw e; }));
+const DEMAND = { high: ['warn', 'Slots hard to get'], medium: ['', 'Can be busy'], low: ['ok', 'Usually available'] };
+const badge = ([c, l]) => h('span.badge' + (c ? '.' + c : ''), l);
+const REQ_STATUS = { new: '', in_progress: 'brand', booked: 'ok', completed: 'ok', cancelled: '', closed: 'warn' };
+const longDate = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+async function servicesPage(view, route) {
+  view.append(tabs('services'));
+  const box = h('div', skeleton(3));
+  view.append(box);
+  try {
+    const cat = await services();
+    const live = cat.countries.filter(c => c.status === 'live');
+    const code = live.some(c => c.code === route.query.country) ? route.query.country : (live.find(c => c.code === 'NG') || live[0]).code;
+    const list = cat.services.filter(s => s.country === code);
+    const groups = Object.entries(cat.categories).map(([k, label]) => [label, list.filter(s => s.category === k)]).filter(([, l]) => l.length);
+    box.replaceChildren(
+      h('div.chips', { role: 'group', 'aria-label': 'Country', style: 'margin-bottom:16px' }, cat.countries.map(c => c.status === 'live'
+        ? h('button.chip', { type: 'button', 'aria-pressed': String(c.code === code), onclick: () => go('appointments/services', { country: c.code }) }, c.name)
+        : h('button.chip', { type: 'button', disabled: true, title: 'Coming soon' }, c.name + ' (soon)'))),
+      h('div.notice.info', { style: 'margin-bottom:16px' }, 'Official fees are always paid on the government portal in your name. Our service fee, if any, is quoted to you separately before we start.'),
+      ...groups.map(([label, l]) => h('section', { style: 'margin-bottom:20px' }, h('h2', label),
+        h('div.grid.two', l.map(s => h('a.card.link', { href: '#/appointments/service/' + s.id },
+          h('div.row.between', { style: 'align-items:flex-start;gap:8px;flex-wrap:nowrap' }, h('h3', { style: 'margin:0' }, s.name), icon('chev', 'sm')),
+          h('p.small.muted', { style: 'margin:6px 0 10px' }, s.authority),
+          h('div.row', { style: 'gap:6px;flex-wrap:wrap' }, badge(DEMAND[s.demand]),
+            s.modes.includes('alerts') ? badge(['brand', 'Slot alerts']) : null,
+            s.modes.includes('assisted') ? badge(['', 'Booking help']) : null,
+            s.free ? badge(['ok', 'Free']) : null,
+            s.restricted ? badge(['danger', 'Restrictions apply']) : null)))))));
+  } catch (e) { box.replaceChildren(errorBox(e)); }
+}
+
+const bullets = items => h('ul.bullets', items.map(i => h('li', i)));
+
+async function servicePage(view, route) {
+  view.append(tabs('services'));
+  let s;
+  try { s = (await get('/appointments/services/' + encodeURIComponent(route.rest[1] || ''), { auth: false })).service; }
+  catch (e) { view.append(errorBox(e)); return; }
+  view.append(
+    h('a.btn.ghost.sm', { href: '#/appointments/services?country=' + s.country, style: 'padding-left:0' }, 'All services'),
+    h('div.split.rev',
+      h('div',
+        h('div.card',
+          h('h2', { style: 'margin-top:0' }, s.name),
+          h('p.small.muted', s.authority),
+          h('p', s.summary),
+          s.restricted ? h('div.notice.danger', s.notes[0]) : null,
+          h('dl.kv', h('dt', 'Official fee'), h('dd', s.officialFee), h('dt', 'Demand'), h('dd', DEMAND[s.demand][1]),
+            s.locations.length ? [h('dt', 'Where'), h('dd', s.locations.join(', '))] : null),
+          h('p', { style: 'margin-bottom:0' }, h('a', { href: s.officialUrl, target: '_blank', rel: 'noopener' }, 'Official website', icon('external', 'sm')))),
+        h('div.card', h('h3', 'What we do'), bullets(s.weDo), h('h3', 'What you do'), bullets(s.youDo)),
+        h('div.card', h('h3', 'Documents usually needed'), bullets(s.documents),
+          h('p.small.muted', 'Your agent confirms the exact list for your case before the appointment.')),
+        (s.restricted ? s.notes.slice(1) : s.notes).length ? h('div.card', h('h3', 'Good to know'), bullets(s.restricted ? s.notes.slice(1) : s.notes)) : null,
+        h('p.small.muted', 'Sources: ', s.sources.map((src, i) => [i ? '; ' : '', h('a', { href: src.url, target: '_blank', rel: 'noopener' }, src.title)]), ` (checked ${s.sources[0].checkedOn}).`)),
+      h('div', requestForm(s))));
+}
+
+function requestForm(s) {
+  const card = h('div.card');
+  if (s.modes.includes('alerts')) {
+    card.append(h('h2', { style: 'margin-top:0' }, 'Watch for slots yourself'),
+      h('p.small.muted', 'We check the official portal and alert you the moment slots open, so you can book.'),
+      h('a.btn.secondary.block', { href: '#/appointments/new' }, icon('bell', 'sm'), 'Create a slot alert'),
+      h('hr', { style: 'margin:20px 0;border:0;border-top:1px solid var(--line)' }));
+  }
+  if (!s.modes.includes('assisted')) return card;
+  card.append(h('h2', { style: 'margin-top:0' }, 'Ask us to book it'));
+  if (!session.signedIn) { card.append(signInPrompt('Sign in to ask an agent to book this appointment for you.')); return card; }
+  const err = h('div.notice.danger.hidden');
+  const today = isoToday();
+  const form = h('form.form', { novalidate: true }, err,
+    s.locations.length
+      ? h('label.field', 'Preferred location', h('select', { name: 'location' }, h('option', { value: '' }, 'No preference'), s.locations.map(l => h('option', { value: l }, l))))
+      : h('label.field', 'Preferred office or city (optional)', h('input', { name: 'location', maxlength: 80, placeholder: 'e.g. Ikoyi, Lagos' })),
+    h('div.cols',
+      h('label.field', 'Earliest date (optional)', h('input', { name: 'preferredFrom', type: 'date', min: today })),
+      h('label.field', 'Latest date (optional)', h('input', { name: 'preferredTo', type: 'date', min: today }))),
+    h('label.field', 'Anything we should know (optional)', h('textarea', { name: 'notes', rows: 3, maxlength: 500, placeholder: 'e.g. renewal, my passport expires in March' })),
+    h('p.small.muted', 'Do not type passport, ID or NIN numbers here. Your agent will ask for what is needed when booking.'),
+    s.restricted ? h('label.check', h('input', { type: 'checkbox', name: 'acknowledgedRestrictions' }),
+      h('span', 'I have read the current restrictions for this service and understand an agent will first check whether it applies to me.')) : null,
+    h('label.check', h('input', { type: 'checkbox', name: 'consent' }),
+      h('span', 'I agree that an agent contacts me and books this appointment on the official system in my name. Official fees are paid by me on that system.')),
+    h('button.btn.block', { type: 'submit' }, 'Send request'));
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const d = formData(form);
+    const body = { serviceId: s.id, consent: d.consent === true, location: d.location || null,
+      preferredFrom: d.preferredFrom || null, preferredTo: d.preferredTo || null, notes: d.notes || null };
+    if (s.restricted) body.acknowledgedRestrictions = d.acknowledgedRestrictions === true;
+    try { await post('/appointments/requests', body); toast('Request sent'); go('appointments/requests'); }
+    catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+  });
+  card.append(form);
+  return card;
+}
+
+function requestCard(r, ctx) {
+  const a = r.appointment;
+  return h('div.card',
+    h('div.row.between', { style: 'align-items:flex-start;gap:8px;flex-wrap:nowrap' }, h('h3', { style: 'margin:0' }, r.serviceName), badge([REQ_STATUS[r.status] || '', r.statusLabel])),
+    h('p.small.muted', [r.location, r.preferredFrom || r.preferredTo ? `between ${r.preferredFrom || 'now'} and ${r.preferredTo || 'any time'}` : null, 'sent ' + relTime(r.createdAt)].filter(Boolean).join(' · ')),
+    a ? h('div.notice.info', h('b', 'Your appointment: '), `${longDate(a.date)}${a.time ? ' at ' + a.time : ''}, ${a.place}`, a.reference ? ` (reference ${a.reference})` : '') : null,
+    r.history.length > 1 ? h('ul.list', r.history.slice().reverse().filter(x => x.by === 'agent').slice(0, 4).map(x =>
+      h('li', h('div', h('b.small', relTime(x.at)), x.note ? h('div.small', x.note) : h('div.small.muted', 'Status changed'))))) : null,
+    h('div.row', { style: 'margin-top:10px' },
+      r.quoteId ? h('a.btn.sm.secondary', { href: '#/trips/quotes' }, 'View quote') : null,
+      r.officialUrl ? h('a.btn.sm.ghost', { href: r.officialUrl, target: '_blank', rel: 'noopener' }, 'Official site', icon('external', 'sm')) : null,
+      r.canCancel ? h('button.btn.sm.ghost', { onclick: async () => {
+        if (!await confirmSheet('Cancel request', 'The agent stops working on this booking.', 'Cancel request', { danger: true })) return;
+        try { await post(`/appointments/requests/${r._id}/cancel`); toast('Cancelled'); ctx.render(); } catch (e) { toast(e.message); }
+      } }, 'Cancel') : null));
+}
+
+async function requestsPage(view, ctx) {
+  view.append(tabs('requests'));
+  if (!session.signedIn) { view.append(signInPrompt('Sign in to see your booking requests.')); return; }
+  const box = h('div', skeleton(2));
+  view.append(box);
+  try {
+    const { requests } = await get('/appointments/requests');
+    box.replaceChildren(requests.length ? h('div.grid.two', requests.map(r => requestCard(r, ctx)))
+      : h('div.card', empty('calendar', 'No booking requests yet.', h('a.btn', { href: '#/appointments/services' }, 'Browse services'))));
+  } catch (e) { box.replaceChildren(errorBox(e)); }
 }
 
 const STATUS = {
@@ -46,7 +182,7 @@ async function watchesPage(view, ctx) {
     box.replaceChildren(
       watches.length ? h('div.grid.two', watches.map(w => watchCard(w, ctx)))
         : h('div.card', empty('calendar', 'No appointment alerts yet.', h('a.btn', { href: '#/appointments/new' }, icon('plus', 'sm'), 'Create an alert'))),
-      h('div.card', { style: 'margin-top:16px' }, h('h2', 'Coming soon'), h('ul.list', cat.coming.map(c => h('li', c.name)))));
+      h('p.small.muted', { style: 'margin-top:16px' }, 'Slot alerts cover Spain today. For other countries, ', h('a', { href: '#/appointments/services' }, 'ask us to book'), '.'));
   } catch (e) { box.replaceChildren(errorBox(e)); }
 }
 
@@ -137,7 +273,11 @@ async function newPage(view) {
 }
 
 export async function render(view, route, ctx) {
-  view.append(h('div.page-head', h('div', h('h1', 'Appointments'), h('p.muted', 'We watch the official booking portals and alert you when slots open. You book.'))));
-  if (route.rest[0] === 'new') return newPage(view);
-  return watchesPage(view, ctx);
+  view.append(h('div.page-head', h('div', h('h1', 'Appointments'), h('p.muted', 'Passports, visas, ID and police certificates. We book through the official systems, or alert you when slots open.'))));
+  const page = route.rest[0];
+  if (page === 'new') return newPage(view);
+  if (page === 'watches') return watchesPage(view, ctx);
+  if (page === 'requests') return requestsPage(view, ctx);
+  if (page === 'service') return servicePage(view, route);
+  return servicesPage(view, route);
 }

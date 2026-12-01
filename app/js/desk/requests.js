@@ -1,0 +1,126 @@
+// Desk: assisted appointment bookings. Travellers ask, an agent books on the
+// official system and records the date, place and reference here.
+import { get, patch } from '../core/api.js';
+import { h, icon, toast, empty, formData, relTime } from '../core/ui.js';
+
+const STATUS = {
+  new: ['warn', 'New'], in_progress: ['brand', 'In progress'], booked: ['ok', 'Booked'],
+  completed: ['', 'Done'], cancelled: ['', 'Cancelled'], closed: ['', 'Closed'],
+};
+const NEXT = {
+  new: [['in_progress', 'Start working on it']],
+  in_progress: [['closed', 'Close: could not book']],
+  booked: [['completed', 'Mark as done'], ['in_progress', 'Rebook']],
+};
+const badge = s => { const [c, l] = STATUS[s] || ['', s]; return h('span.badge' + (c ? '.' + c : ''), l); };
+const head = (title, sub) => h('div.page-head', h('div', h('h1', title), sub ? h('p.muted', sub) : null));
+const td = (label, ...c) => h('td', { 'data-label': label }, ...c);
+const table = (cols, rows) => h('div.card.table-card', h('table.rows', h('thead', h('tr', cols.map(c => h('th', c)))), h('tbody', rows)));
+const today = () => new Date().toISOString().slice(0, 10);
+
+export function appointmentTabs(active) {
+  return h('div.tabs', [['#/requests', 'requests', 'Booking requests'], ['#/appointments', 'alerts', 'Slot alerts']]
+    .map(([href, id, l]) => h('a', { href, 'aria-current': id === active ? 'page' : null }, l)));
+}
+
+async function requests(view, route) {
+  const status = STATUS[route.query.status] ? route.query.status : '';
+  const d = await get('/appointments/desk/requests' + (status ? '?status=' + status : ''));
+  const all = status ? null : d.counts;
+  view.append(head('Appointments', 'Travellers who asked us to book a government appointment for them.'),
+    appointmentTabs('requests'),
+    all ? h('div.stats',
+      h('div.stat' + (all.new ? '.alert' : ''), h('b', String(all.new || 0)), h('span', 'New')),
+      h('div.stat', h('b', String(all.in_progress || 0)), h('span', 'In progress')),
+      h('div.stat', h('b', String(all.booked || 0)), h('span', 'Booked')),
+      h('div.stat', h('b', String(d.requests.length)), h('span', 'All requests'))) : null,
+    h('div.chips', { style: 'margin:14px 0' }, [['', 'All'], ...Object.entries(STATUS).map(([k, [, l]]) => [k, l])].map(([k, l]) =>
+      h('a.chip', { href: '#/requests' + (k ? '?status=' + k : ''), 'aria-pressed': String(k === status), style: 'display:inline-flex;align-items:center;text-decoration:none' }, l))),
+    d.requests.length ? table(['Traveller', 'Service', 'Preferred', 'Status', 'Agent', 'Updated'], d.requests.map(r => h('tr',
+      td('Traveller', h('a', { href: '#/request?id=' + r._id }, h('b', r.customer ? r.customer.fullName : 'Traveller')), h('div.small.muted', r.customer ? r.customer.phoneNumber : '')),
+      td('Service', r.serviceName, h('div.small.muted', r.country)),
+      td('Preferred', [r.location, r.preferredFrom || r.preferredTo ? `${r.preferredFrom || 'now'} to ${r.preferredTo || 'any'}` : null].filter(Boolean).join(', ') || '-'),
+      td('Status', badge(r.status)), td('Agent', r.agent ? r.agent.fullName : '-'), td('Updated', relTime(r.updatedAt)))))
+      : h('div.card', empty('calendar', status ? 'No requests with this status.' : 'No booking requests yet.')));
+}
+
+async function request(view, route, ctx) {
+  const id = route.query.id;
+  const { request: r } = await get('/appointments/desk/requests/' + encodeURIComponent(id || ''));
+  const s = r.service || {};
+  const send = async body => { try { await patch('/appointments/desk/requests/' + r._id, body); toast('Saved'); ctx.render(); } catch (e) { toast(e.message); } };
+  const err = h('div.notice.danger.hidden');
+
+  const canBook = ['in_progress', 'booked'].includes(r.status);
+  const a = r.appointment || {};
+  const bookForm = h('form.form', { novalidate: true }, err,
+    h('div.cols',
+      h('label.field', 'Date', h('input', { name: 'date', type: 'date', min: today(), value: a.date || '', required: true })),
+      h('label.field', 'Time (optional)', h('input', { name: 'time', type: 'time', value: a.time || '' }))),
+    h('label.field', 'Place', h('input', { name: 'place', maxlength: 120, value: a.place || r.location || '', required: true })),
+    h('label.field', 'Booking reference (optional)', h('input', { name: 'reference', maxlength: 60, value: a.reference || '' })),
+    h('label.field', 'Message to the traveller (optional)', h('textarea', { name: 'note', rows: 2, maxlength: 500, placeholder: 'e.g. Bring your printed slip and old passport' })),
+    h('button.btn.block', { type: 'submit' }, r.status === 'booked' ? 'Update appointment' : 'Save as booked'));
+  bookForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const d = formData(bookForm);
+    const body = { appointment: { date: d.date, time: d.time || undefined, place: d.place, reference: d.reference || undefined } };
+    if (r.status !== 'booked') body.status = 'booked';
+    if (d.note) body.note = d.note;
+    try { await patch('/appointments/desk/requests/' + r._id, body); toast('Saved'); ctx.render(); }
+    catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+  });
+
+  const noteForm = h('form.row', { style: 'gap:8px;align-items:flex-end' },
+    h('label.field', { style: 'flex:1;margin:0' }, 'Message to the traveller', h('input', { name: 'note', maxlength: 500 })),
+    h('button.btn.secondary', { type: 'submit' }, 'Send'));
+  noteForm.addEventListener('submit', e => { e.preventDefault(); const n = formData(noteForm).note; if (n) send({ note: n }); });
+
+  // Quotes for the same mobile number, so the agent can attach the service fee quote.
+  let quoteBox = null;
+  if (ctx.modules.includes('agency') && r.customer && r.customer.phoneNumber) {
+    const quotes = (await get('/agency/quotes').catch(() => ({ quotes: [] }))).quotes
+      .filter(q => q.customerId && q.customerId.phoneNumber === r.customer.phoneNumber && q.status !== 'cancelled');
+    quoteBox = h('div.card', h('h3', 'Quote'),
+      quotes.length ? h('label.field', 'Linked quote', h('select', { onchange: e => send({ quoteId: e.target.value || null }) },
+        h('option', { value: '' }, 'None'), quotes.map(q => h('option', { value: q._id, selected: String(r.quoteId) === String(q._id) }, `${q.number} (${q.status})`))))
+        : h('p.small.muted', 'No quotes for this mobile number yet.'),
+      h('a.small', { href: '#/customers?q=' + encodeURIComponent(r.customer.phoneNumber) }, 'Find or add this traveller as a customer'));
+  }
+
+  view.append(
+    h('a.btn.ghost.sm', { href: '#/requests', style: 'padding-left:0' }, 'All requests'),
+    head(r.serviceName, s.authority),
+    h('div.split.rev',
+      h('div',
+        h('div.card',
+          h('div.row.between', h('h3', { style: 'margin:0' }, r.customer ? r.customer.fullName : 'Traveller'), badge(r.status)),
+          h('dl.kv', { style: 'margin-top:10px' },
+            h('dt', 'Mobile'), h('dd', r.customer ? h('a', { href: 'tel:' + r.customer.phoneNumber }, r.customer.phoneNumber) : '-'),
+            h('dt', 'Location'), h('dd', r.location || 'No preference'),
+            h('dt', 'Dates'), h('dd', r.preferredFrom || r.preferredTo ? `${r.preferredFrom || 'now'} to ${r.preferredTo || 'any time'}` : 'Any'),
+            h('dt', 'Agent'), h('dd', r.agent ? r.agent.fullName : 'Not assigned'),
+            h('dt', 'Received'), h('dd', relTime(r.createdAt))),
+          r.notes ? h('div.notice', { style: 'margin-top:12px' }, h('b', 'Traveller says: '), r.notes) : null,
+          h('div.row', { style: 'margin-top:12px;flex-wrap:wrap' },
+            (NEXT[r.status] || []).map(([st, label]) => h('button.btn.sm' + (st === 'closed' ? '.ghost' : ''), { onclick: () => send({ status: st }) }, label)),
+            !r.agent && !['completed', 'cancelled', 'closed'].includes(r.status) ? h('button.btn.sm.secondary', { onclick: () => send({ assignToMe: true }) }, 'Assign to me') : null)),
+        h('div.card', h('h3', 'Official system'),
+          h('p.small', s.officialFee || ''),
+          s.free ? h('div.notice.info', 'This service is free. Do not charge a service fee for it.') : null,
+          h('a.btn.sm.secondary', { href: s.officialUrl, target: '_blank', rel: 'noopener' }, 'Open official portal', icon('external', 'sm')),
+          s.documents ? [h('h3', { style: 'margin-top:16px' }, 'Documents to confirm'), h('ul.bullets', s.documents.map(x => h('li', x)))] : null),
+        h('div.card', h('h3', 'History'), h('ul.list', r.history.slice().reverse().map(x => h('li',
+          h('div', h('b.small', `${STATUS[x.status] ? STATUS[x.status][1] : x.status} · ${x.by === 'agent' ? 'agent' : 'traveller'}`), h('div.small.muted', relTime(x.at)), x.note ? h('div.small', x.note) : null)))),
+        !['completed', 'cancelled', 'closed'].includes(r.status) ? noteForm : null)),
+      h('div',
+        canBook ? h('div.card', h('h3', { style: 'margin-top:0' }, 'Appointment'), bookForm)
+          : r.appointment ? h('div.card', h('h3', 'Appointment'), h('p', `${a.date}${a.time ? ' ' + a.time : ''}, ${a.place}${a.reference ? ' (ref ' + a.reference + ')' : ''}`))
+            : h('div.card', h('p.small.muted', r.status === 'new' ? 'Start working on the request to record the appointment.' : 'No appointment recorded.')),
+        quoteBox)));
+}
+
+export const REQUEST_ROUTES = {
+  requests: { title: 'Booking requests', render: requests },
+  request: { title: 'Booking request', render: request, nav: 'requests' },
+};

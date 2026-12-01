@@ -8,7 +8,7 @@ const { EventEmitter } = require('events');
 const bus = new EventEmitter();
 bus.setMaxListeners(500); // one listener per open staff desk
 
-const TYPES = ['sos', 'sos_resolved', 'checkin_escalated', 'incident', 'incident_reviewed', 'appointment_slots', 'quote_accepted', 'payment_received'];
+const TYPES = ['sos', 'sos_resolved', 'checkin_escalated', 'incident', 'incident_reviewed', 'appointment_slots', 'quote_accepted', 'payment_received', 'service_request'];
 
 function publish(type, { id = null, branchId = null } = {}) {
   if (!TYPES.includes(type)) throw new Error(`Unknown event type ${type}`);

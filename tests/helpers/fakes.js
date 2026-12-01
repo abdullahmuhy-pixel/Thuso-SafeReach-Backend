@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let seq = 1;
 const oid = () => (seq++).toString(16).padStart(24, '0'); // always a valid 24-char hex ObjectId
 
-const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, failNext: new Set() };
+const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, failNext: new Set() };
 
 // Lets a test make one repository method throw once, to prove the API
 // survives an unexpected failure instead of crashing.
@@ -264,12 +264,35 @@ const AgencyRepository = {
   async bookingsBetween(from, to, branchId) { return state.bookings.filter(b => inScope(b, branchId)).map(clone); },
 };
 
+// Assisted booking requests: userId and agentId are "populated" on reads.
+const withPeople = r => (r ? { ...clone(r), userId: populate(r.userId) || r.userId, agentId: r.agentId ? (populate(r.agentId) || r.agentId) : null } : null);
+const ServiceRequestRepository = {
+  async create(d) {
+    const r = { _id: oid(), status: 'new', agentId: null, appointment: null, quoteId: null, history: [], createdAt: new Date(), updatedAt: new Date(), ...clone(d), userId: String(d.userId), ngoBranch: d.ngoBranch ? String(d.ngoBranch) : null };
+    state.serviceRequests.push(r); return clone(r);
+  },
+  async findById(id) { return withPeople(byId(state.serviceRequests, id)); },
+  async findByUser(userId) { return state.serviceRequests.filter(r => r.userId === String(userId)).reverse().map(clone); },
+  async countOpenByUser(userId) { return state.serviceRequests.filter(r => r.userId === String(userId) && ['new', 'in_progress', 'booked'].includes(r.status)).length; },
+  async update(id, fields, entry) {
+    const r = byId(state.serviceRequests, id);
+    Object.assign(r, clone(fields), { updatedAt: new Date() });
+    if (fields.agentId) r.agentId = String(fields.agentId);
+    if (entry) r.history.push(clone(entry));
+    return withPeople(r);
+  },
+  async listForDesk({ branchId, status, country } = {}) {
+    return state.serviceRequests.filter(r => inScope(r, branchId) && (!status || r.status === status) && (!country || r.country === country)).reverse().map(withPeople);
+  },
+};
+
 function reset() {
   for (const k of ['users', 'branches', 'alerts', 'incidents', 'checkIns', 'dispatched']) state[k].length = 0;
   state.priceWatches = [];
   state.priceAlerts = [];
   state.apptWatches = [];
   state.apptAlerts = [];
+  state.serviceRequests = [];
   for (const k of ['customers', 'trips', 'quotes', 'bookings']) state[k] = [];
   state.counters = {};
   state.failNext.clear();
@@ -296,6 +319,7 @@ function installAll() {
   replaceModule(projectFile('modules/flights/repositories/PriceAlertRepository'), PriceAlertRepository);
   replaceModule(projectFile('modules/appointments/repositories/AppointmentWatchRepository'), AppointmentWatchRepository);
   replaceModule(projectFile('modules/appointments/repositories/AppointmentAlertRepository'), AppointmentAlertRepository);
+  replaceModule(projectFile('modules/appointments/repositories/ServiceRequestRepository'), ServiceRequestRepository);
   replaceModule(projectFile('modules/agency/repositories/AgencyRepository'), AgencyRepository);
   replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
@@ -303,4 +327,4 @@ function installAll() {
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());
 }
 
-module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, AgencyRepository, ROOT };
+module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, AgencyRepository, ROOT };

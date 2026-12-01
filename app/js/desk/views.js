@@ -121,7 +121,7 @@ async function incidents(view, route, ctx) {
 const APPT_STATUS = { no_slots: ['', 'No slots'], available: ['ok', 'Slots open'], captcha: ['warn', 'Verification'], blocked: ['warn', 'Portal busy'], maintenance: ['warn', 'Maintenance'], layout_changed: ['danger', 'Portal changed'], error: ['warn', 'Check failed'] };
 async function appointments(view) {
   const d = await get('/appointments/desk');
-  view.append(head('Appointment alerts', 'Customers waiting for government appointment slots.'),
+  view.append(head('Appointments', 'Customers waiting for hard-to-get appointment slots to open.'), appointmentTabs('alerts'),
     d.worker.connected ? null : h('div.notice', h('b', 'The portal checker is not connected. '), 'No checks are running. Start it with: python -m slotwatch platform (see workers/slotwatch).'),
     h('div.stats',
       h('div.stat', h('b', String(d.summary.active)), h('span', 'Active alerts')),
@@ -296,7 +296,7 @@ async function more(view, route, ctx) {
     ['#/incidents', 'file', 'Incidents'],
     ctx.modules.includes('agency') ? ['#/trips', 'calendar', 'Trips'] : null,
     ctx.modules.includes('agency') ? ['#/reports', 'live', 'Reports'] : null,
-    ctx.modules.includes('appointments') ? ['#/appointments', 'calendar', 'Appointment alerts'] : null,
+    ctx.modules.includes('appointments') ? ['#/requests', 'calendar', 'Appointments'] : null,
     ctx.isAdmin ? ['#/staff', 'key', 'Staff and accounts'] : null,
     ctx.isAdmin ? ['#/branches', 'building', 'Branches'] : null,
     ['#/account', 'user', 'My account'],
@@ -305,13 +305,15 @@ async function more(view, route, ctx) {
 }
 
 import { AGENCY_ROUTES } from './agency.js';
+import { REQUEST_ROUTES, appointmentTabs } from './requests.js';
 
 export const ROUTES = {
   ...AGENCY_ROUTES,
+  ...REQUEST_ROUTES,
   live: { title: 'Live', render: live },
   checkins: { title: 'Check-ins', render: checkins },
   incidents: { title: 'Incidents', render: incidents },
-  appointments: { title: 'Appointment alerts', render: appointments },
+  appointments: { title: 'Slot alerts', render: appointments, nav: 'requests' },
   staff: { title: 'Staff', render: staff },
   branches: { title: 'Branches', render: branches },
   account: { title: 'My account', render: account },

@@ -4,7 +4,7 @@ A travel and tourism agency platform built on the Thuso SafeReach backend.
 One account works across all of these:
 
 1. **Flights**: a robot that finds the cheapest fares and watches prices for you.
-2. **Appointments**: alerts when hard-to-get visa, ID and passport appointment slots open.
+2. **Appointments**: booking help for government services in each country we cover, and alerts when hard-to-get slots open.
 3. **SafeReach**: check-ins, SOS and incident reporting while you travel.
 4. **Agency**: trips, quotes, bookings, payments and customer records for staff.
 
@@ -125,6 +125,39 @@ the current SMS and push senders are still stubs.
 | Field encryption | `core/services/FieldCipher.js` |
 | Worker platform mode | `workers/slotwatch/slotwatch/platform_worker.py` |
 
+### Booking help (assisted bookings)
+
+Slot alerts only make sense where slots are scarce and the portal can be
+checked politely. For everything else (and alongside alerts) a traveller can
+ask the agency to book for them:
+
+```
+ traveller: Appointments > Services > a service > "Ask us to book it"
+   POST /api/appointments/requests  {serviceId, location, dates, notes, consent}
+ desk: Appointments > Booking requests (live via the service_request event)
+   new -> in_progress -> booked (date, time, place, reference) -> completed
+                      -> closed (could not book)      any open -> cancelled
+ traveller sees the status, the appointment and the agent's messages
+```
+
+| Piece | Where |
+|---|---|
+| Services by country, with official links, fees, documents and dated sources | `modules/appointments/services/serviceCatalog.js` |
+| Request and status rules | `modules/appointments/services/requests.js` |
+| Routes (`/services`, `/requests`, `/desk/requests`) | `modules/appointments/routes/serviceRoutes.js` |
+
+Rules: requests hold no ID numbers (the agent collects what the official
+system needs when booking); official fees are paid by the traveller on the
+official system; our fee is a normal agency quote that can be linked to the
+request; nothing promises faster processing; free services (such as NIN
+enrolment) are marked so agents do not charge for them; restricted services
+(US visas for Nigerians in 2026) need an explicit acknowledgement first.
+Five open requests per traveller.
+
+Countries: Spain (alerts and booking help), Nigeria (passport in Nigeria and
+abroad, police certificate, driver's licence, NIN, UK visa biometrics, US
+visa interview). South Africa and the UK are next.
+
 **Rules that protect travellers and the portal:**
 - An explicit consent flag is required to create a watch. The identity is
   encrypted at rest and is never returned by the API (staff see "NIE ending
@@ -177,7 +210,9 @@ Replace the three pages with one app and one staff desk.
 | 4a | Traveller web app redesign, responsive for phone, tablet, laptop and desktop (decisions in `docs/SAFEREACH_AUDIT.md`) | Done |
 | 4b | Agency desk (replaces `coordinator.html`), live updates by server-sent events | Done |
 | 5 | Agency module: customers, trips, quotes, bookings, payments, reports | Done |
-| 5b | Appointments: Nigeria, South Africa, UK, for hard and everyday services (one country at a time) | Next |
+| 5b | Appointments booking help, and Nigeria | Done |
+| 5c | Appointments: South Africa | Next |
+| 5d | Appointments: United Kingdom | Planned |
 | 6 | Launch: own repository and name, domain, production hosting, privacy policy | |
 
 ## 7. Business and legal notes

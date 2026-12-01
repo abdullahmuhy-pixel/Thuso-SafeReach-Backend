@@ -361,3 +361,9 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
 /* Split with the narrow column on the right (main content first on phones). */
 @media (min-width: 1024px) { .split.rev { grid-template-columns: 1fr 340px; } }
 .list li.row.between > :last-child { white-space: nowrap; margin-left: auto; }
+
+/* Appointment services */
+.bullets { margin: 0 0 12px; padding-left: 1.2em; }
+.bullets li { margin: 4px 0; }
+.chip:disabled { opacity: .55; cursor: not-allowed; }
+.kv + p { margin-top: 14px; }
