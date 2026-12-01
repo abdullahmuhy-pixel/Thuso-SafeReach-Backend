@@ -88,7 +88,7 @@ const sub = u => state.agencySubs.find(s => s.userId === String(u.user._id));
 // The agency accepts the invoice; an admin records the bank transfer.
 async function payInvoice(u, quoteId) {
   const acc = await app.api('POST', `/api/agency/my/quotes/${quoteId}/accept`, { token: u.token });
-  assert.equal(acc.status, 200, JSON.stringify(acc.body));
+  assert.equal(acc.status, 201, JSON.stringify(acc.body));
   const admin = await addUser({ role: 'admin' });
   const booking = acc.body.booking;
   const r = await app.api('POST', `/api/agency/bookings/${booking._id}/payments`, { token: admin.token, body: { method: 'eft', amount: (booking.totalCents / 100).toFixed(2), reference: 'EFT-1' } });
@@ -166,7 +166,7 @@ describe('agency plans over the API', () => {
     const r = await app.api('POST', '/api/stays/requests', { token: u.token, body: { kind: 'hotel', clientId: client._id, consent: true, destination: 'Lagos', checkIn: day(10), checkOut: day(13), adults: 1 } });
     assert.equal(r.status, 402, JSON.stringify(r.body));
     assert.equal(r.body.upgrade, true);
-    assert.equal((await app.api('GET', `/api/appointments/documents?clientId=${client._id}`, { token: u.token })).status, 200);
+    assert.equal((await app.api('GET', `/api/appointments/documents?serviceId=ng_passport&clientId=${client._id}`, { token: u.token })).status, 200);
   });
 
   it('let admins change prices and see every agency', async () => {
