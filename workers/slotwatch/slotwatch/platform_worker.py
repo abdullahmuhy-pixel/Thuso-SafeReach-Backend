@@ -100,6 +100,7 @@ class Group:
     next_run: float = 0.0
     failures: int = 0
     last_status: CheckStatus | None = None
+    last_checked: str | None = None  # oldest lastCheckedAt among the group's watches (ISO), from the API
 
     @property
     def provider(self) -> str:
@@ -179,7 +180,9 @@ class PlatformRunner:
             if not watches:
                 continue
             old = self.groups.get(key)
-            g = Group(key=key, watches=watches, ids=ids)
+            checked = [w.get("lastCheckedAt") for w in ws if w["id"] in ids]
+            g = Group(key=key, watches=watches, ids=ids,
+                      last_checked=None if (not checked or None in checked) else min(checked))
             if old:
                 g.rep, g.next_run, g.failures, g.last_status = old.rep, old.next_run, old.failures, old.last_status
             else:
@@ -239,6 +242,42 @@ class PlatformRunner:
                 await self.sleep(self.seconds_until_next())
         finally:
             await self.ctx.browser.close()
+
+
+    def in_active_hours(self) -> bool:
+        if not self.schedule.active_hours:
+            return True
+        start, end = (datetime.strptime(x.strip(), "%H:%M").time() for x in self.schedule.active_hours.split("-"))
+        now = self.now_local().time()
+        return start <= now <= end if start <= end else (now >= start or now <= end)
+
+    async def run_once(self, max_checks: int = 1) -> int:
+        """One short run for a scheduled job: fetch the active alerts, check the
+        group that has waited longest (up to max_checks groups), post the
+        results and stop. With no active alerts it stops without starting a
+        browser, so an idle run takes seconds. Polite limits hold across runs
+        because the job's schedule sets the pace (one check per run, every
+        10 minutes, stays under the portal's daily cap)."""
+        try:
+            await asyncio.to_thread(self.refresh)
+            if not self.groups:
+                log.info("platform: no active appointment alerts, nothing to check")
+                return 0
+            if not self.in_active_hours():
+                log.info("platform: outside checking hours (%s, %s), nothing to check", self.schedule.active_hours, self.schedule.timezone)
+                return 0
+            # Never checked first, then the longest wait.
+            order = sorted(self.groups.values(), key=lambda g: (g.last_checked is not None, g.last_checked or ""))
+            done = 0
+            for g in order[:max(1, max_checks)]:
+                if self.budget.used(g.provider, self.now_local().date()) >= self.limits(g.provider).max_checks_per_day:
+                    break
+                await self.check_group(g)
+                done += 1
+            return done
+        finally:
+            if self.ctx is not None:
+                await self.ctx.browser.close()
 
 
 def from_env(env=os.environ):

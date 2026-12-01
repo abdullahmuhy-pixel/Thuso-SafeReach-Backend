@@ -111,6 +111,10 @@ describe('worker API', () => {
       { province: 28, procedure: 'huellas', office: 'Aluche', depth: 'offices' });
     assert.equal(w.identity.docNumber, DOC);
     assert.equal(w.identity.fullName, 'LERATO DLAMINI');
+    assert.equal(w.lastCheckedAt, null); // not checked yet: the checker takes it first
+    await worker('POST', '/results', { watchIds: [w.id], status: 'no_slots' });
+    const again = (await worker('GET', '/watches')).body.watches[0];
+    assert.ok(!Number.isNaN(Date.parse(again.lastCheckedAt)), again.lastCheckedAt);
   });
 
   it('validates results', async () => {

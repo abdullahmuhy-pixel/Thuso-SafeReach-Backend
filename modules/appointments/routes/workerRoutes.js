@@ -36,6 +36,7 @@ router.get('/watches', async (req, res) => {
       watches.push({
         id: String(w._id), provider: w.provider, province: w.province, procedure: w.procedure,
         office: w.office, depth: w.depth, identity: decryptJson(w.identityEnc),
+        lastCheckedAt: w.lastCheckedAt ? new Date(w.lastCheckedAt).toISOString() : null, // checker serves the longest wait first
       });
     } catch (e) {
       console.error(`[appointments] cannot decrypt identity for watch ${w._id}: ${e.message}`);

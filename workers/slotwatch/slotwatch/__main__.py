@@ -7,6 +7,7 @@
   python -m slotwatch insights [watch]
   python -m slotwatch catalog spain_icp
   python -m slotwatch platform              worker for the Boardright API (env: PLATFORM_API_URL, PLATFORM_WORKER_TOKEN)
+  python -m slotwatch platform --once       one short check and exit, for a scheduled job
 """
 from __future__ import annotations
 
@@ -38,7 +39,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("watch", nargs="?")
     p = sub.add_parser("catalog")
     p.add_argument("provider", nargs="?", default="spain_icp")
-    sub.add_parser("platform", help="check watches for the Boardright platform API")
+    pl = sub.add_parser("platform", help="check watches for the Boardright platform API")
+    pl.add_argument("--once", action="store_true",
+                    help="check the longest-waiting alert group once and exit (for a scheduled job)")
+    pl.add_argument("--max-checks", type=int, default=1, help="with --once: groups to check in this run (default 1)")
     a = ap.parse_args(argv)
 
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
@@ -51,6 +55,11 @@ def main(argv: list[str] | None = None) -> int:
         load_dotenv(a.env)
         runner = from_env()
         try:
+            if a.once:
+                n = asyncio.run(runner.run_once(max_checks=a.max_checks))
+                log_done = logging.getLogger("slotwatch")
+                log_done.info("platform: run finished, %d check(s)", n)
+                return 0
             asyncio.run(runner.run_forever())
         except KeyboardInterrupt:
             pass

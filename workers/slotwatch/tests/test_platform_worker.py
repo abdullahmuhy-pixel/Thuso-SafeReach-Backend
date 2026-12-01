@@ -164,3 +164,35 @@ def test_result_payload_formats_dates_and_times():
     p = result_payload(r)
     assert p["slots"] == [{"office": "X", "date": "2026-12-09", "time": "09:40"}]
     assert len(p["message"]) == 300
+
+
+# ---- run once (scheduled job) ------------------------------------------
+
+def test_run_once_with_no_alerts_checks_nothing(make_runner):
+    r, client, _ = make_runner([], [])
+    assert run(r.run_once()) == 0
+    assert client.posted == [] and r.seen == []
+
+
+def test_run_once_checks_the_longest_waiting_group_only(make_runner):
+    ws = [dict(api_watch("a" * 24, province=28), lastCheckedAt="2026-12-02T10:00:00Z"),
+          dict(api_watch("b" * 24, province=8), lastCheckedAt="2026-12-02T09:00:00Z"),
+          dict(api_watch("c" * 24, province=46), lastCheckedAt="2026-12-02T11:00:00Z")]
+    r, client, _ = make_runner(ws, [CheckResult(CheckStatus.NO_SLOTS)])
+    assert run(r.run_once()) == 1
+    assert client.posted[0][0] == ["b" * 24]  # Barcelona waited longest
+
+
+def test_run_once_puts_never_checked_groups_first(make_runner):
+    ws = [dict(api_watch("a" * 24, province=28), lastCheckedAt="2026-12-02T09:00:00Z"),
+          dict(api_watch("b" * 24, province=8), lastCheckedAt=None)]
+    r, client, _ = make_runner(ws, [CheckResult(CheckStatus.NO_SLOTS), CheckResult(CheckStatus.NO_SLOTS)])
+    assert run(r.run_once(max_checks=2)) == 2
+    assert [p[0] for p in client.posted] == [["b" * 24], ["a" * 24]]
+
+
+def test_run_once_respects_checking_hours(make_runner):
+    r, client, _ = make_runner([api_watch("a" * 24)], [])
+    r.now_local = lambda: datetime(2026, 12, 2, 3, 0, tzinfo=ZoneInfo("Europe/Madrid"))
+    assert run(r.run_once()) == 0
+    assert client.posted == []

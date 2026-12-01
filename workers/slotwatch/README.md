@@ -64,6 +64,15 @@ export SLOTWATCH_HOT_WINDOWS="08:45-09:45"  # optional, Europe/Madrid
 python -m slotwatch platform
 ```
 
+### Only when someone is waiting (scheduled job)
+
+`python -m slotwatch platform --once` fetches the active alerts, checks the
+group that has waited longest, posts the result and exits. With no active
+alerts it exits in seconds without starting a browser. Run it as a Render
+cron job every 10 minutes: at most 144 runs a day, inside the portal's cap of
+150 checks a day, and checks only happen 07:00-23:30 Madrid time. It costs
+cents when nobody is waiting, instead of an always-on worker.
+
 Optional: `SLOTWATCH_DATA_DIR` (default `data`), `SLOTWATCH_HEADLESS=false`,
 `SLOTWATCH_BROWSER_CHANNEL=chrome`, `SLOTWATCH_SAVE_PAGES=always`.
 With Docker: `docker compose run -d slotwatch python -m slotwatch platform`
