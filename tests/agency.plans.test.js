@@ -133,7 +133,7 @@ describe('agency plans over the API', () => {
   it('upgrade for the rest of the month, and refuse a plan too small', async () => {
     const u = await agency();
     await payInvoice(u, (await app.api('POST', '/api/agency/plan/choose', { token: u.token, body: { planCode: 'starter' } })).body.quote._id);
-    const before = sub(u);
+    const before = { ...sub(u) };
     const up = await app.api('POST', '/api/agency/plan/choose', { token: u.token, body: { planCode: 'growth' } });
     assert.equal(up.status, 201);
     assert.equal(up.body.kind, 'upgrade');
@@ -147,7 +147,7 @@ describe('agency plans over the API', () => {
   it('send a renewal invoice a week before the month ends', async () => {
     const u = await agency();
     await payInvoice(u, (await app.api('POST', '/api/agency/plan/choose', { token: u.token, body: { planCode: 'starter' } })).body.quote._id);
-    const s = sub(u);
+    const s = { ...sub(u) }; // a copy: the fake store changes in place
     const subs = require('../modules/agency/services/subscriptions');
     assert.equal(await subs.sweep(P.addDays(s.periodEnd, -8)), 0);
     assert.equal(await subs.sweep(P.addDays(s.periodEnd, -7)), 1);
