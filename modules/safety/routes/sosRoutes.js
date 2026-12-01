@@ -7,6 +7,7 @@ const SOSAlertRepository = require('../repositories/SOSAlertRepository');
 const { authenticate, requireRole } = require('../../../core/middleware/auth');
 const { isValid, validateParams } = require('../../../core/middleware/validators');
 const { dispatchAlert } = require('../../../core/notifications/NotificationDispatcher');
+const { publish } = require('../../../core/events');
 const { scopeFor, canAccess } = require('../services/BranchScope');
 
 const router = express.Router();
@@ -35,6 +36,7 @@ router.post('/', authenticate, requireRole('member'), async (req, res) => {
   // Fire-and-forget from the caller's perspective — the member gets an
   // immediate 201, notification dispatch happens in the background.
   dispatchAlert(alert).catch(err => console.error('[sosRoutes] dispatch failed:', err.message));
+  publish('sos', { id: alert._id, branchId: alert.ngoBranch });
 
   return res.status(201).json({ success: true, alertId: alert._id, status: alert.status });
 });
@@ -59,6 +61,7 @@ router.patch(
     }
     const alert = await SOSAlertRepository.resolve(req.params.id, req.user._id);
     if (!alert) return res.status(404).json({ error: 'Alert not found' });
+    publish('sos_resolved', { id: alert._id, branchId: existing.ngoBranch });
     return res.json({ success: true, alert });
   }
 );

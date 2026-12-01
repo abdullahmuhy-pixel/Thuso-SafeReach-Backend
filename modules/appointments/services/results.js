@@ -4,6 +4,7 @@
 const AppointmentWatchRepository = require('../repositories/AppointmentWatchRepository');
 const AppointmentAlertRepository = require('../repositories/AppointmentAlertRepository');
 const { decide, buildAlerts } = require('./rules');
+const { publish } = require('../../../core/events');
 
 const workerState = { lastSeenAt: null, lastResultAt: null, results: 0 };
 
@@ -19,6 +20,7 @@ async function processResult(watchId, result, now = new Date()) {
     withSlots: decision.answered && decision.activeSlots.length > 0, alerted: alerts.length > 0,
   });
   for (const a of alerts) await AppointmentAlertRepository.create({ userId: w.userId, watchId: w._id, ...a });
+  if (alerts.some(a => a.kind === 'available')) publish('appointment_slots', { id: w._id, branchId: w.ngoBranch });
   return { watchId, alerts: alerts.map(a => a.kind) };
 }
 

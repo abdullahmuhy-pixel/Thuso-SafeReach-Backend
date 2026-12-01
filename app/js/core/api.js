@@ -14,12 +14,16 @@ export function apiBase() {
 }
 export function setApiBase(url) { url ? store.set('apiBase', url) : store.remove('apiBase'); }
 
+// The staff desk keeps its own session ('desk'), so a traveller account and a
+// staff account can be signed in on the same browser without clashing.
+let ns = '';
+export function useSessionNamespace(name) { ns = name ? name + '_' : ''; }
 export const session = {
-  get token() { return store.get('token'); },
-  get user() { return store.get('user'); },
-  set(token, user) { store.set('token', token); store.set('user', user); emit(); },
-  clear() { store.remove('token'); store.remove('user'); emit(); },
-  get signedIn() { return !!store.get('token'); },
+  get token() { return store.get(ns + 'token'); },
+  get user() { return store.get(ns + 'user'); },
+  set(token, user) { store.set(ns + 'token', token); store.set(ns + 'user', user); emit(); },
+  clear() { store.remove(ns + 'token'); store.remove(ns + 'user'); emit(); },
+  get signedIn() { return !!store.get(ns + 'token'); },
 };
 export function onSessionChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 function emit() { listeners.forEach(fn => fn(session.user)); }

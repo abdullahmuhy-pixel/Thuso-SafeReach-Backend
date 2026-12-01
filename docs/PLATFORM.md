@@ -175,8 +175,8 @@ Replace the three pages with one app and one staff desk.
 | 2 | Flights module: providers, search API, price-watch robot, tests | Done |
 | 3 | Appointments module: API, slotwatch worker moved in and connected | Done |
 | 4a | Traveller web app redesign, responsive for phone, tablet, laptop and desktop (decisions in `docs/SAFEREACH_AUDIT.md`) | Done |
-| 4b | Agency desk (replaces `coordinator.html`) | Next |
-| 5 | Agency module: customers, trips, quotes, payments | |
+| 4b | Agency desk (replaces `coordinator.html`), live updates by server-sent events | Done |
+| 5 | Agency module: customers, trips, quotes, payments | Next |
 | 6 | Launch: own repository and name, domain, production hosting, privacy policy | |
 
 ## 7. Business and legal notes

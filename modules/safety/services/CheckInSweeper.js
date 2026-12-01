@@ -9,6 +9,7 @@ const SOSAlertRepository = require('../repositories/SOSAlertRepository');
 const IncidentRepository = require('../repositories/IncidentRepository');
 const UserRepository = require('../../accounts/repositories/UserRepository');
 const { dispatchAlert } = require('../../../core/notifications/NotificationDispatcher');
+const { publish } = require('../../../core/events');
 
 const SWEEP_INTERVAL_MS = 30 * 1000;
 let sweepTimer = null;
@@ -47,6 +48,7 @@ async function sweepOnce() {
     });
 
     await dispatchAlert(alert);
+    publish('checkin_escalated', { id: alert._id, branchId: ngoBranch });
     console.log(`[CheckInSweeper] Escalated check-in ${checkIn._id} -> alert ${alert._id}`);
   }
 }

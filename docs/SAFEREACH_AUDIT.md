@@ -36,7 +36,7 @@ Verdicts:
 
 | Item | Verdict | Notes |
 |---|---|---|
-| `coordinator.html` (alerts, check-ins, incidents, members, users, branches, 2FA) | **Upgrade** | Becomes the Agency desk. It adds appointment watches, customers and trips. Replace the 15-second polling with live updates (server-sent events). That meets the 5-second alert target the original brief set. |
+| `coordinator.html` (alerts, check-ins, incidents, members, users, branches, 2FA) | **Upgrade (done: `app/desk.html`)** | Becomes the Agency desk. It adds appointment watches, customers and trips. Replace the 15-second polling with live updates (server-sent events). That meets the 5-second alert target the original brief set. |
 | `website.html` (marketing page) | **Drop, then replace** | Replaced by the agency website. It also shows "Fire 10111" for South Africa (see 3.1). |
 | `api.js` | **Drop** | Not loaded by any page. `index.html` has its own API layer inline. Dead code. |
 | Content-Security-Policy in `index.html` | **Polish** | Allows `api.anthropic.com`, `*.railway.app` and `*.app.github.dev`, none of which the app uses. Remove them. |

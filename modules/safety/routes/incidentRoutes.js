@@ -4,6 +4,7 @@
 // Task 2 sync them to the cloud so a coordinator can actually see them,
 // which is the whole point of building the coordinator layer.
 const express = require('express');
+const { publish } = require('../../../core/events');
 const IncidentRepository = require('../repositories/IncidentRepository');
 const { authenticate, requireRole } = require('../../../core/middleware/auth');
 const { validateBody, validateParams, isValid } = require('../../../core/middleware/validators');
@@ -38,6 +39,7 @@ router.post(
       ngoBranch: req.user.ngoBranch || null, // routed to the member's branch
     });
 
+    publish('incident', { id: incident._id, branchId: incident.ngoBranch });
     return res.status(201).json({ success: true, incident });
   }
 );
@@ -65,6 +67,7 @@ router.patch(
     }
     const incident = await IncidentRepository.markReviewed(req.params.id, req.user._id);
     if (!incident) return res.status(404).json({ error: 'Incident not found' });
+    publish('incident_reviewed', { id: incident._id, branchId: existing.ngoBranch });
     return res.json({ success: true, incident });
   }
 );

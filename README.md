@@ -70,9 +70,9 @@ Adding a product line means adding a folder and one line in `modules/index.js`.
 |---|---|
 | Module registry | `modules/index.js` — `server.js` never lists routes by hand |
 | Repository | `modules/*/repositories/` — routes never touch Mongoose models directly |
+| Observer | `core/events.js`: SOS, check-in, incident and appointment events published to the live desk stream |
 | Strategy | `core/notifications/NotificationService.js` with `SMSNotifier.js` and `PushNotifier.js`; flight fare sources in `modules/flights/providers/` |
 | Singleton | `core/services/AuthService.js` |
-| Observer (replaced) | The dashboard polls every 15 seconds instead of subscribing to events |
 
 ## Setup
 
@@ -130,6 +130,18 @@ Safety (SOS, check-in, reports, help near me, emergency numbers with
 sources, guide, phrases, safety profile), Trips and Profile. It works offline
 for the app shell, and SOS, check-in updates and reports are queued until a
 connection returns. The brand name comes from `GET /api/platform`.
+
+The **agency desk** for staff is `app/desk.html` (served at `/app/desk.html`)
+and replaces `coordinator.html`. It uses the same three layouts:
+- On phones it shows Live, Check-ins, Incidents, Customers and More.
+- On tablets and computers it shows every screen.
+
+What staff get:
+- **Sign-in:** two-factor sign-in.
+- **Live screen:** SOS alerts with call, location and resolve; running check-ins; incidents to review; appointment-checker health.
+- **Records:** check-in and incident logs, customers, appointment alerts.
+- **Admin:** staff accounts (roles, branches, password and 2FA resets) and branches.
+- **Alerts arrive instantly:** `GET /api/coordinator/stream` (server-sent events) tells the desk when an SOS, missed check-in, incident or open appointment slot happens, with sound and optional desktop notifications. If the stream drops, the desk refreshes every 30 seconds.
 
 ## Main endpoints
 
