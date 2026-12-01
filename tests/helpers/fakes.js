@@ -335,6 +335,7 @@ const AgencyRepository = {
 // Assisted booking requests: userId and agentId are "populated" on reads.
 const withPeople = r => (r ? { ...clone(r), userId: populate(r.userId) || r.userId, agentId: r.agentId ? (populate(r.agentId) || r.agentId) : null } : null);
 const ServiceRequestRepository = {
+  async findByQuote(qid) { const r = state.serviceRequests.find(x => x.quoteId && String(x.quoteId) === String(qid)); return r ? clone(r) : null; },
   async create(d) {
     const r = { _id: oid(), status: 'new', agentId: null, appointment: null, quoteId: null, history: [], createdAt: new Date(), updatedAt: new Date(), ...clone(d), userId: String(d.userId), ngoBranch: d.ngoBranch ? String(d.ngoBranch) : null };
     state.serviceRequests.push(r); return clone(r);
@@ -356,6 +357,11 @@ const ServiceRequestRepository = {
 
 // Hotel and car hire requests: same shape as booking requests.
 const StayRequestRepository = {
+  async findByQuote(qid) {
+    const r = state.stayRequests.find(x => x.quoteId && String(x.quoteId) === String(qid)); if (!r) return null;
+    const u = state.users.find(x => String(x._id) === r.userId);
+    return { ...clone(r), userId: u ? { _id: u._id, fullName: u.fullName, phoneNumber: u.phoneNumber } : r.userId };
+  },
   async create(d) {
     const r = { _id: oid(), status: 'new', agentId: null, quoteId: null, reference: null, history: [], createdAt: new Date(), updatedAt: new Date(), ...clone(d), userId: String(d.userId), clientId: d.clientId ? String(d.clientId) : null, ngoBranch: d.ngoBranch ? String(d.ngoBranch) : null };
     state.stayRequests.push(r); return clone(r);

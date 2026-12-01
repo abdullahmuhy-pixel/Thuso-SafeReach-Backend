@@ -4,6 +4,7 @@
 //   LITEAPI_MARGIN  optional markup percentage on top of LiteAPI's rates
 // Docs: https://docs.liteapi.travel (search places -> rates -> hotel details).
 const BASE = 'https://api.liteapi.travel/v3.0';
+const BOOK = 'https://book.liteapi.travel/v3.0'; // prebook and book
 const DETAIL_LIMIT = 15;       // hotels we look up names and photos for, when rates come back without them
 const RESULT_LIMIT = 30;
 
@@ -20,11 +21,11 @@ class LiteApiProvider {
     this.preferredCountries = preferredCountries;
   }
 
-  async call(path, { method = 'GET', body } = {}) {
+  async call(path, { method = 'GET', body, base = BASE } = {}) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
     try {
-      const res = await this.fetch(BASE + path, {
+      const res = await this.fetch(base + path, {
         method, signal: ctrl.signal,
         headers: { 'X-API-Key': this.apiKey, accept: 'application/json', ...(body ? { 'content-type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
@@ -116,6 +117,22 @@ class LiteApiProvider {
     const row = (r.data || []).find(h => h.hotelId === q.hotelId) || (r.data || [])[0];
     return row ? cheapestOffer(row) : null;
   }
+
+  // Booking: hold the offer at its current price, then confirm it. Payment is
+  // taken from the agency's account with LiteAPI (ACC_CREDIT_CARD); in the
+  // sandbox nothing is charged.
+  async prebook(offerId) {
+    const r = await this.call('/rates/prebook', { method: 'POST', base: BOOK, body: { offerId, usePaymentSdk: false } });
+    const d = r.data || {};
+    if (!d.prebookId) throw new Error('LiteAPI prebook: no prebookId');
+    return { prebookId: d.prebookId, price: Number(d.price), currency: d.currency, priceDifferencePercent: Number(d.priceDifferencePercent) || 0 };
+  }
+
+  async book({ prebookId, holder, guests, clientReference }) {
+    const r = await this.call('/rates/book', { method: 'POST', base: BOOK, body: { prebookId, clientReference, holder, guests, payment: { method: 'ACC_CREDIT_CARD' } } });
+    const d = r.data || {};
+    return { bookingId: d.bookingId || null, status: d.status || null, hotelConfirmationCode: d.hotelConfirmationCode || null, price: Number(d.price), currency: d.currency, sandbox: !!r.sandbox };
+  }
 }
 
 // Spread the guests over the rooms: every room gets at least one adult.
@@ -143,7 +160,7 @@ function cheapestOffer(h) {
       const cp = r0.cancellationPolicies || {};
       const until = (cp.cancelPolicyInfos || []).map(c => c.cancelTime).filter(Boolean).sort()[0] || null;
       best = {
-        hotelId: h.hotelId, amount: Math.round(amount * 100) / 100, currency, room: r0.name || null, board: r0.boardName || null,
+        hotelId: h.hotelId, offerId: rt.offerId || null, amount: Math.round(amount * 100) / 100, currency, room: r0.name || null, board: r0.boardName || null,
         refundable: cp.refundableTag === 'RFN', cancelUntil: cp.refundableTag === 'RFN' ? until : null,
         taxesIncluded: !(r0.retailRate.taxesAndFees || []).some(t => t && t.included === false),
       };

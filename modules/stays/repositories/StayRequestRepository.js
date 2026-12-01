@@ -9,6 +9,7 @@ class StayRequestRepository {
   async create(data) { return StayRequest.create(data); }
   async findById(id) { return StayRequest.findById(id).populate('userId', PEOPLE).populate('agentId', 'fullName'); }
   async findByUser(userId) { return StayRequest.find({ userId }).sort({ createdAt: -1 }).limit(100); }
+  async findByQuote(quoteId) { return StayRequest.findOne({ quoteId }).populate('userId', PEOPLE); }
   async countOpenByUser(userId) { return StayRequest.countDocuments({ userId, status: { $in: OPEN } }); }
   async update(id, fields, historyEntry) {
     const op = { $set: fields };

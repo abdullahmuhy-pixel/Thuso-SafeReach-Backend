@@ -93,6 +93,7 @@ async function payInvoice(u, quoteId) {
   const booking = acc.body.booking;
   const r = await app.api('POST', `/api/agency/bookings/${booking._id}/payments`, { token: admin.token, body: { method: 'eft', amount: (booking.totalCents / 100).toFixed(2), reference: 'EFT-1' } });
   assert.equal(r.status, 201, JSON.stringify(r.body));
+  await require('../modules/agency/services/afterPayment').settled();
 }
 
 describe('agency plans over the API', () => {

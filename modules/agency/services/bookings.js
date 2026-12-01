@@ -26,12 +26,8 @@ async function refreshStatus(booking) {
   const state = bookingState(booking);
   if (state.status !== booking.status) await AgencyRepository.setBookingStatus(booking._id, state.status);
   // A paid agency plan invoice switches the plan on.
-  if (state.status === 'paid' && booking.status !== 'paid') {
-    const plan = await require('./subscriptions').onBookingPaid(booking);
-    const { notifyStaffLater } = require('../../../core/push/notify');
-    notifyStaffLater(booking.ngoBranch, { title: plan ? 'Agency plan paid' : `Payment received: ${booking.number}`,
-      body: plan ? 'The plan is now active.' : `${booking.currency} ${(booking.totalCents / 100).toFixed(2)} paid in full. Start the work.`, tag: `paid-${booking._id}` });
-  }
+  // Paid in full: plans switch on, hotels get booked, you are told (see afterPayment).
+  if (state.status === 'paid' && booking.status !== 'paid') require('./afterPayment').afterPayment(booking);
   return { ...state };
 }
 

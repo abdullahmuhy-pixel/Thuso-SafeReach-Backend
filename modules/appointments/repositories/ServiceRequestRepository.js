@@ -7,6 +7,7 @@ class ServiceRequestRepository {
   async create(data) { return ServiceRequest.create(data); }
   async findById(id) { return ServiceRequest.findById(id).populate('userId', 'fullName phoneNumber accountType agencyName').populate('agentId', 'fullName'); }
   async findByUser(userId) { return ServiceRequest.find({ userId }).sort({ createdAt: -1 }).limit(100); }
+  async findByQuote(quoteId) { return ServiceRequest.findOne({ quoteId }); }
   async countOpenByUser(userId) { return ServiceRequest.countDocuments({ userId, status: { $in: ['new', 'in_progress', 'booked'] } }); }
   async update(id, fields, historyEntry) {
     const op = { $set: fields };

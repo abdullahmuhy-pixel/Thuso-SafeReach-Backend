@@ -82,3 +82,53 @@ describe('live-priced hotels', () => {
     assert.equal(r.body.request.status, 'new');
   });
 });
+
+describe('paid hotels book themselves', () => {
+  const { settled } = require('../modules/agency/services/afterPayment');
+  const offer = { provider: 'liteapi', hotelId: 'lp123', name: 'Eko Hotel', amount: '412500.50', currency: 'NGN' };
+  const supplier = ({ heldPrice = 412500.5, status = 'CONFIRMED' } = {}) => {
+    const calls = [];
+    return {
+      calls, name: 'LiteAPI', sandbox: false,
+      rateFor: async q => { calls.push(['rate', q.hotelId]); return { hotelId: 'lp123', offerId: `off-${calls.length}`, amount: 412500.5, currency: 'NGN', room: 'Deluxe', refundable: true }; },
+      prebook: async offerId => { calls.push(['prebook', offerId]); return { prebookId: 'pb-1', price: heldPrice, currency: 'NGN' }; },
+      book: async b => { calls.push(['book', b]); return { bookingId: 'LITE-77', status, hotelConfirmationCode: 'EKO-9', price: heldPrice, currency: 'NGN' }; },
+    };
+  };
+  async function paidHotel(t) {
+    const r = await app.api('POST', '/api/stays/requests', { token: t.token, body: { kind: 'hotel', consent: true, destination: 'Lagos', checkIn: inDays(20), checkOut: inDays(23), adults: 2, offer } });
+    assert.equal(r.body.request.status, 'quoted', JSON.stringify(r.body));
+    const acc = await app.api('POST', `/api/agency/my/quotes/${r.body.request.quote._id}/accept`, { token: t.token });
+    const admin = await addUser({ role: 'admin' });
+    const pay = await app.api('POST', `/api/agency/bookings/${acc.body.booking._id}/payments`, { token: admin.token, body: { method: 'eft', amount: (acc.body.booking.totalCents / 100).toFixed(2) } });
+    assert.equal(pay.status, 201, JSON.stringify(pay.body));
+    await settled();
+    return state.stayRequests.find(x => x._id === r.body.request._id);
+  }
+
+  it('when the price still holds', async () => {
+    const s = supplier();
+    setProvider(s);
+    const t = await addUser({ name: 'Ada Okafor' });
+    const r = await paidHotel(t);
+    assert.equal(r.status, 'booked');
+    assert.equal(r.reference, 'LITE-77 (hotel: EKO-9)');
+    const book = s.calls.find(c => c[0] === 'book')[1];
+    assert.deepEqual([book.prebookId, book.holder.firstName, book.holder.lastName, book.guests.length], ['pb-1', 'Ada', 'Okafor', 1]);
+    assert.equal(book.clientReference, `BR-${r._id}`);
+  });
+
+  it('not when the price went up: the desk books by hand', async () => {
+    setProvider(supplier({ heldPrice: 450000 }));
+    const t = await addUser();
+    const r = await paidHotel(t);
+    assert.equal(r.status, 'in_progress');
+    assert.match(r.history[r.history.length - 1].note, /price went up/);
+  });
+
+  it('not when the supplier does not confirm', async () => {
+    setProvider(supplier({ status: 'CANCELED' }));
+    const t = await addUser();
+    assert.equal((await paidHotel(t)).status, 'in_progress');
+  });
+});
