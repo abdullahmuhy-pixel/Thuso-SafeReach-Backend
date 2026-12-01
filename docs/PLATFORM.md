@@ -232,7 +232,8 @@ Replace the three pages with one app and one staff desk.
 | 5b | Appointments booking help, and Nigeria | Done |
 | 5c | Appointments: South Africa | Done |
 | 5d | Appointments: United Kingdom | Done |
-| 6 | Mobile apps for Google Play and the App Store | Next |
+| 6 | Mobile apps for Google Play and the App Store (`mobile/`, see mobile/README.md) | Done: builds and smoke tests in CI; store accounts and signing keys needed to publish |
+| 7 | Push notifications (Firebase and APNs) | Next |
 | 6 | Launch: own repository and name, domain, production hosting, privacy policy | |
 
 ## 7. Business and legal notes

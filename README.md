@@ -186,3 +186,7 @@ never returned by the API, and deleted with the watch.
 - Members cannot choose their own branch; an admin assigns it.
 - Temporary passwords are not forced to change on first sign-in.
 - The real MongoDB queries are not run by the automated tests.
+
+## Mobile apps
+
+The traveller app is also packaged for Google Play and the App Store with Capacitor. See [mobile/README.md](mobile/README.md) for building, testing and publishing.
