@@ -16,15 +16,21 @@ const plugin = name => {
 // browser so the traveller can come straight back to the app.
 function openExternal(url) {
   const browser = plugin('Browser');
-  if (browser) return browser.open({ url }).catch(() => window.open(url, '_blank'));
+  if (browser) { try { return browser.open({ url }).catch(() => window.open(url, '_blank')); } catch { /* fall through */ } }
   return window.open(url, '_blank');
 }
 
 // Status and navigation bar icons: light icons on the dark theme, dark icons
 // on the light theme (the bars are see-through; the page draws behind them).
+// Plugin calls must never stop the app: some return nothing on one platform,
+// some throw straight away, some reject later.
+function safely(fn) {
+  try { const r = fn(); if (r && typeof r.catch === 'function') r.catch(() => {}); } catch { /* ignore */ }
+}
+
 export function setStatusBar(dark) {
   const bars = plugin('SystemBars');
-  if (bars) bars.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {});
+  if (bars) safely(() => bars.setStyle({ style: dark ? 'DARK' : 'LIGHT' }));
 }
 
 export function initNative() {
@@ -52,5 +58,5 @@ export function initNative() {
   }
 
   const splash = plugin('SplashScreen');
-  if (splash) setTimeout(() => splash.hide().catch(() => {}), 300);
+  if (splash) setTimeout(() => safely(() => splash.hide()), 300);
 }
