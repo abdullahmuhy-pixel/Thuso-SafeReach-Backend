@@ -19,7 +19,8 @@ const router = express.Router();
 // Every watch means real checks against a public portal, so they are capped.
 // Agents (coordinators) and admins run watches for customers and get more.
 const MAX_ACTIVE = { member: 3, coordinator: 25, admin: 25 };
-const limitFor = user => MAX_ACTIVE[user.role] || 3;
+// Agency accounts watch for several clients at once.
+const limitFor = user => (user.role === 'member' && user.accountType === 'agency' ? 50 : MAX_ACTIVE[user.role] || 3);
 
 // What a traveller or agent sees: never the encrypted identity.
 function view(w) {

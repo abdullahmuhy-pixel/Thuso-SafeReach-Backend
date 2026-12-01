@@ -3,7 +3,8 @@
 // the official system and records the result. Pure functions, unit tested.
 const { byId, COUNTRIES } = require('./serviceCatalog');
 
-const MAX_OPEN_PER_MEMBER = 5;
+const MAX_OPEN_PER_MEMBER = 5;     // individual travellers
+const MAX_OPEN_PER_AGENCY = 200;    // agency accounts, across all their clients
 const OPEN = ['new', 'in_progress', 'booked'];
 const FINAL = ['completed', 'cancelled', 'closed'];
 
@@ -116,8 +117,9 @@ function travellerView(r) {
     country: o.country, location: o.location, preferredFrom: o.preferredFrom, preferredTo: o.preferredTo, notes: o.notes,
     status: o.status, statusLabel: STATUS_LABEL[o.status], appointment: o.appointment || null, quoteId: o.quoteId || null,
     history: (o.history || []).map(h => ({ at: h.at, status: h.status, note: h.note || null, by: h.by })),
+    clientId: o.clientId ? String(o.clientId._id || o.clientId) : null,
     createdAt: o.createdAt, updatedAt: o.updatedAt, canCancel: ['new', 'in_progress'].includes(o.status),
   };
 }
 
-module.exports = { validateRequest, validateUpdate, travellerView, isDate, TRANSITIONS, STATUS_LABEL, OPEN, FINAL, MAX_OPEN_PER_MEMBER };
+module.exports = { validateRequest, validateUpdate, travellerView, isDate, TRANSITIONS, STATUS_LABEL, OPEN, FINAL, MAX_OPEN_PER_MEMBER, MAX_OPEN_PER_AGENCY };

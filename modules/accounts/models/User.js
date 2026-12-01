@@ -11,6 +11,10 @@ const userSchema = new mongoose.Schema({
     default: 'member',
     required: true,
   },
+  // Travellers: an individual books for themselves; an agency (a travel agent,
+  // school, employer or consultant) books for several clients.
+  accountType: { type: String, enum: ['individual', 'agency'], default: 'individual' },
+  agencyName: { type: String, default: null, trim: true },
   // Only populated for role === 'coordinator'
   ngoBranch: { type: mongoose.Schema.Types.ObjectId, ref: 'NGOBranch', default: null },
   // Soft-delete flag: deactivated accounts cannot sign in, but their check-ins,
@@ -40,6 +44,8 @@ userSchema.methods.toSafeJSON = function () {
     ngoBranch: ngoBranch || null,
     active: this.active !== false,
     twoFactorEnabled: this.totpEnabled === true,
+    accountType: this.accountType || 'individual',
+    agencyName: this.agencyName || null,
   };
 };
 

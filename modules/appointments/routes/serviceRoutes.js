@@ -11,7 +11,9 @@ const { publish } = require('../../../core/events');
 const { scopeFor, canAccess } = require('../../safety/services/BranchScope');
 const ServiceRequestRepository = require('../repositories/ServiceRequestRepository');
 const { COUNTRIES, CATEGORIES, publicServices, byId } = require('../services/serviceCatalog');
-const { validateRequest, validateUpdate, travellerView, STATUS_LABEL, MAX_OPEN_PER_MEMBER } = require('../services/requests');
+const { validateRequest, validateUpdate, travellerView, STATUS_LABEL, MAX_OPEN_PER_MEMBER, MAX_OPEN_PER_AGENCY } = require('../services/requests');
+const { resolveClient, isAgency } = require('../services/clientAccess');
+const AgencyClientRepository = require('../repositories/AgencyClientRepository');
 
 const router = express.Router();
 const today = () => new Date().toISOString().slice(0, 10);
@@ -33,26 +35,40 @@ router.get('/services/:id', (req, res) => {
 router.post('/requests', authenticate, async (req, res) => {
   const v = validateRequest(req.body, today());
   if (!v.ok) return res.status(400).json({ error: v.error });
-  if (req.user.role === 'member' && await ServiceRequestRepository.countOpenByUser(req.user._id) >= MAX_OPEN_PER_MEMBER) {
-    return res.status(409).json({ error: `You can have up to ${MAX_OPEN_PER_MEMBER} open booking requests` });
+  const who = await resolveClient(req.user, req.body.clientId);
+  if (who.error) return res.status(who.status).json({ error: who.error });
+  const max = isAgency(req.user) ? MAX_OPEN_PER_AGENCY : MAX_OPEN_PER_MEMBER;
+  if (req.user.role === 'member' && await ServiceRequestRepository.countOpenByUser(req.user._id) >= max) {
+    return res.status(409).json({ error: `You can have up to ${max} open booking requests` });
   }
   const now = new Date();
   const r = await ServiceRequestRepository.create({
-    ...v.request, userId: req.user._id, ngoBranch: req.user.ngoBranch || null, consentAt: now,
+    ...v.request, userId: req.user._id, clientId: who.clientId, ngoBranch: req.user.ngoBranch || null, consentAt: now,
     history: [{ at: now, status: 'new', note: null, by: 'traveller' }],
   });
   publish('service_request', { id: r._id, branchId: r.ngoBranch });
-  res.status(201).json({ request: travellerView(r) });
+  res.status(201).json({ request: withClient(travellerView(r), who.client) });
 });
 
+// Agency requests show which client each one is for.
+function withClient(view, client) {
+  return view.clientId ? { ...view, clientName: client ? client.fullName : 'Removed client' } : view;
+}
+async function clientsById(requests) {
+  const ids = [...new Set(requests.map(r => r.clientId && String(r.clientId._id || r.clientId)).filter(Boolean))];
+  return new Map((await AgencyClientRepository.findByIds(ids)).map(c => [String(c._id), c]));
+}
+
 router.get('/requests', authenticate, async (req, res) => {
-  res.json({ requests: (await ServiceRequestRepository.findByUser(req.user._id)).map(travellerView) });
+  const list = await ServiceRequestRepository.findByUser(req.user._id);
+  const clients = await clientsById(list);
+  res.json({ requests: list.map(travellerView).map(v => withClient(v, clients.get(v.clientId))) });
 });
 
 router.get('/requests/:id', authenticate, validateParams({ id: 'mongoId' }), async (req, res) => {
   const r = await ServiceRequestRepository.findById(req.params.id);
   if (!owns(r, req.user)) return res.status(404).json({ error: 'Request not found' });
-  res.json({ request: travellerView(r) });
+  res.json({ request: withClient(travellerView(r), await clientOf(r)) });
 });
 
 router.post('/requests/:id/cancel', authenticate, validateParams({ id: 'mongoId' }), async (req, res) => {
@@ -69,12 +85,15 @@ router.post('/requests/:id/cancel', authenticate, validateParams({ id: 'mongoId'
 });
 
 // ── Staff desk ─────────────────────────────────────────────────────────────
-function deskView(r) {
+function deskView(r, client = null) {
   const o = typeof r.toObject === 'function' ? r.toObject() : { ...r };
   const s = byId(o.serviceId);
   return {
     ...travellerView(o),
     customer: o.userId && o.userId._id ? { _id: o.userId._id, fullName: o.userId.fullName, phoneNumber: o.userId.phoneNumber } : null,
+    // Requests from agency accounts: the agency is the contact, the client is who it is for.
+    agency: o.userId && o.userId.accountType === 'agency' ? { name: o.userId.agencyName, contact: o.userId.fullName, phoneNumber: o.userId.phoneNumber } : null,
+    client: o.clientId ? (client ? { fullName: client.fullName, phoneNumber: client.phoneNumber, email: client.email, reference: client.reference } : { fullName: 'Removed client' }) : null,
     agent: o.agentId && o.agentId._id ? { _id: o.agentId._id, fullName: o.agentId.fullName } : null,
     ngoBranch: o.ngoBranch || null,
     service: s ? { name: s.name, authority: s.authority, officialUrl: s.officialUrl, officialFee: s.officialFee, documents: s.documents, free: !!s.free, bookWith: s.bookWith || 'agent' } : null,
@@ -82,12 +101,15 @@ function deskView(r) {
 }
 
 const staff = [authenticate, requireRole('coordinator', 'admin')];
+const clientOf = async r => (r.clientId ? AgencyClientRepository.findById(String(r.clientId._id || r.clientId)) : null);
 
 router.get('/desk/requests', ...staff, async (req, res) => {
   const status = typeof req.query.status === 'string' && STATUS_LABEL[req.query.status] ? req.query.status : null;
   const country = typeof req.query.country === 'string' && COUNTRIES[req.query.country] ? req.query.country : null;
-  const list = (await ServiceRequestRepository.listForDesk({ branchId: scopeFor(req.user).branchId, status, country }))
-    .filter(r => canAccess(req.user, r.ngoBranch)).map(deskView);
+  const raw = (await ServiceRequestRepository.listForDesk({ branchId: scopeFor(req.user).branchId, status, country }))
+    .filter(r => canAccess(req.user, r.ngoBranch));
+  const clients = await clientsById(raw);
+  const list = raw.map(r => deskView(r, r.clientId ? clients.get(String(r.clientId._id || r.clientId)) : null));
   const counts = {};
   for (const r of list) counts[r.status] = (counts[r.status] || 0) + 1;
   res.json({ requests: list, counts });
@@ -96,7 +118,7 @@ router.get('/desk/requests', ...staff, async (req, res) => {
 router.get('/desk/requests/:id', ...staff, validateParams({ id: 'mongoId' }), async (req, res) => {
   const r = await ServiceRequestRepository.findById(req.params.id);
   if (!r || !canAccess(req.user, r.ngoBranch)) return res.status(404).json({ error: 'Request not found' });
-  res.json({ request: deskView(r) });
+  res.json({ request: deskView(r, await clientOf(r)) });
 });
 
 router.patch('/desk/requests/:id', ...staff, validateParams({ id: 'mongoId' }), async (req, res) => {
@@ -114,7 +136,7 @@ router.patch('/desk/requests/:id', ...staff, validateParams({ id: 'mongoId' }), 
   const entry = status || note ? { at: new Date(), status: status || r.status, note: note || null, by: 'agent' } : null;
   const u = await ServiceRequestRepository.update(r._id, fields, entry);
   publish('service_request', { id: r._id, branchId: r.ngoBranch });
-  res.json({ request: deskView(u) });
+  res.json({ request: deskView(u, await clientOf(u)) });
 });
 
 module.exports = router;

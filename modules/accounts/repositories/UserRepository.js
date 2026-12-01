@@ -38,6 +38,10 @@ class UserRepository {
     return User.findByIdAndUpdate(id, { active }, { new: true });
   }
 
+  async setAccountType(id, accountType, agencyName) {
+    return User.findByIdAndUpdate(id, { accountType, agencyName: accountType === 'agency' ? agencyName : null }, { new: true });
+  }
+
   async setBranch(id, branchId) {
     return User.findByIdAndUpdate(id, { ngoBranch: branchId }, { new: true });
   }

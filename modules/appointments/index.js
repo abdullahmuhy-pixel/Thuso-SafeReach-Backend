@@ -8,17 +8,20 @@ const appointmentRoutes = require('./routes/appointmentRoutes');
 const workerRoutes = require('./routes/workerRoutes');
 const serviceRoutes = require('./routes/serviceRoutes');
 const documentRoutes = require('./routes/documentRoutes');
+const clientRoutes = require('./routes/clientRoutes');
 
 // One mount for /api/appointments: services and requests, then alerts.
 const routes = express.Router();
 routes.use(serviceRoutes);
 routes.use(documentRoutes);
+routes.use(clientRoutes);
 routes.use(appointmentRoutes);
 
 const AppointmentWatchRepository = require('./repositories/AppointmentWatchRepository');
 const AppointmentAlertRepository = require('./repositories/AppointmentAlertRepository');
 const ServiceRequestRepository = require('./repositories/ServiceRequestRepository');
 const DocumentRepository = require('./repositories/DocumentRepository');
+const AgencyClientRepository = require('./repositories/AgencyClientRepository');
 
 module.exports = {
   id: 'appointments',
@@ -35,5 +38,6 @@ module.exports = {
     await AppointmentAlertRepository.deleteByUser(userId);
     await ServiceRequestRepository.deleteByUser(userId);
     await DocumentRepository.deleteByUser(userId);
+    await AgencyClientRepository.deleteByUser(userId);
   },
 };

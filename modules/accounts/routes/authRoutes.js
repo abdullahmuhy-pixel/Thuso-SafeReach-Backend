@@ -28,6 +28,16 @@ const passwordLimiter = rateLimit({
   message: { error: 'Too many password change attempts — please try again later' },
 });
 
+// Individual (books for yourself) or agency (books for several clients).
+function checkAccountType(body) {
+  const accountType = body.accountType === undefined ? 'individual' : body.accountType;
+  if (!['individual', 'agency'].includes(accountType)) return { error: 'accountType must be individual or agency' };
+  if (accountType === 'individual') return { accountType, agencyName: null };
+  const agencyName = typeof body.agencyName === 'string' ? body.agencyName.trim() : '';
+  if (agencyName.length < 2 || agencyName.length > 100) return { error: 'Enter the agency or business name (2 to 100 characters)' };
+  return { accountType, agencyName };
+}
+
 router.post(
   '/register',
   validateBody(
@@ -36,6 +46,8 @@ router.post(
   ),
   async (req, res) => {
     const { fullName, phoneNumber, password } = req.body;
+    const type = checkAccountType(req.body);
+    if (type.error) return res.status(400).json({ error: type.error });
 
     const existing = await UserRepository.findByPhone(phoneNumber);
     if (existing) return res.status(409).json({ error: 'An account with this number already exists' });
@@ -46,6 +58,8 @@ router.post(
       phoneNumber,
       passwordHash,
       role: 'member',
+      accountType: type.accountType,
+      agencyName: type.agencyName,
     });
 
     const token = AuthService.issueToken(user);
@@ -107,6 +121,16 @@ router.patch(
     return res.json({ success: true, token });
   }
 );
+
+// Switch between an individual and an agency account. Clients added as an
+// agency are kept if you switch back, and reappear if you switch again.
+router.patch('/account', authenticate, async (req, res) => {
+  if (req.user.role !== 'member') return res.status(403).json({ error: 'Staff accounts cannot change type' });
+  const type = checkAccountType(req.body || {});
+  if (type.error) return res.status(400).json({ error: type.error });
+  const user = await UserRepository.setAccountType(req.user._id, type.accountType, type.agencyName);
+  res.json({ user: user.toSafeJSON() });
+});
 
 // Delete your own traveller account and the data the app holds about you
 // (required by Google Play and the App Store for apps with sign-up). Each

@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let seq = 1;
 const oid = () => (seq++).toString(16).padStart(24, '0'); // always a valid 24-char hex ObjectId
 
-const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], documents: [], documentBlobs: {}, documentFolders: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, failNext: new Set() };
+const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], documents: [], documentBlobs: {}, documentFolders: [], agencyClients: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, failNext: new Set() };
 
 // Lets a test make one repository method throw once, to prove the API
 // survives an unexpected failure instead of crashing.
@@ -27,6 +27,7 @@ function decorate(u) {
     value: () => ({
       id: u._id, fullName: u.fullName, phoneNumber: u.phoneNumber, role: u.role, createdAt: u.createdAt,
       ngoBranch: u.ngoBranch || null, active: u.active !== false, twoFactorEnabled: u.totpEnabled === true,
+      accountType: u.accountType || 'individual', agencyName: u.agencyName || null,
     }),
   });
   return u;
@@ -51,6 +52,7 @@ const UserRepository = {
   async updateRole(id, role) { findUser(id).role = role; return decorate(findUser(id)); },
   async setActive(id, active) { findUser(id).active = active; return decorate(findUser(id)); },
   async setBranch(id, branchId) { findUser(id).ngoBranch = branchId; return decorate(findUser(id)); },
+  async setAccountType(id, accountType, agencyName) { const u = findUser(id); u.accountType = accountType; u.agencyName = accountType === 'agency' ? agencyName : null; return decorate(u); },
   async updatePassword(id, passwordHash) { const u = findUser(id); u.passwordHash = passwordHash; u.passwordChangedAt = new Date(); return decorate(u); },
   async list({ role, branchId } = {}) {
     return state.users
@@ -83,7 +85,7 @@ const BranchRepository = {
   async create(d) { const b = { _id: oid(), ...d }; state.branches.push(b); return b; },
 };
 
-const populate = userId => { const u = findUser(userId); return u ? { _id: u._id, fullName: u.fullName, phoneNumber: u.phoneNumber } : null; };
+const populate = userId => { const u = findUser(userId); return u ? { _id: u._id, fullName: u.fullName, phoneNumber: u.phoneNumber, accountType: u.accountType || 'individual', agencyName: u.agencyName || null } : null; };
 
 const SOSAlertRepository = {
   async create(d) {
@@ -323,6 +325,19 @@ const DocumentRepository = {
   },
 };
 
+// Agency accounts' clients.
+const AgencyClientRepository = {
+  async create(d) { const c = { _id: oid(), createdAt: new Date(), updatedAt: new Date(), phoneNumber: null, email: null, reference: null, notes: null, ...clone(d), ownerId: String(d.ownerId) }; state.agencyClients.push(c); return clone(c); },
+  async findById(id) { const c = byId(state.agencyClients, id); return c ? clone(c) : null; },
+  async findOwned(ownerId, id) { const c = byId(state.agencyClients, id); return c && c.ownerId === String(ownerId) ? clone(c) : null; },
+  async listByOwner(ownerId) { return state.agencyClients.filter(c => c.ownerId === String(ownerId)).sort((a, b) => a.fullName.localeCompare(b.fullName)).map(clone); },
+  async countByOwner(ownerId) { return state.agencyClients.filter(c => c.ownerId === String(ownerId)).length; },
+  async update(id, fields) { const c = byId(state.agencyClients, id); Object.assign(c, clone(fields), { updatedAt: new Date() }); return clone(c); },
+  async remove(id) { state.agencyClients = state.agencyClients.filter(c => c._id !== String(id)); },
+  async findByIds(ids) { const set = new Set(ids.map(String)); return state.agencyClients.filter(c => set.has(c._id)).map(clone); },
+  async deleteByUser(userId) { const n = state.agencyClients.filter(c => c.ownerId === String(userId)).length; state.agencyClients = state.agencyClients.filter(c => c.ownerId !== String(userId)); return n; },
+};
+
 // Account deletion: each fake removes the user's own records like deleteMany.
 const dropByUser = key => async userId => { const before = state[key].length; state[key] = state[key].filter(r => String(r.userId && r.userId._id ? r.userId._id : r.userId) !== String(userId)); return before - state[key].length; };
 SOSAlertRepository.deleteByUser = dropByUser('alerts');
@@ -346,6 +361,7 @@ function reset() {
   state.documents = [];
   state.documentBlobs = {};
   state.documentFolders = [];
+  state.agencyClients = [];
   for (const k of ['customers', 'trips', 'quotes', 'bookings']) state[k] = [];
   state.counters = {};
   state.failNext.clear();
@@ -374,6 +390,7 @@ function installAll() {
   replaceModule(projectFile('modules/appointments/repositories/AppointmentAlertRepository'), AppointmentAlertRepository);
   replaceModule(projectFile('modules/appointments/repositories/ServiceRequestRepository'), ServiceRequestRepository);
   replaceModule(projectFile('modules/appointments/repositories/DocumentRepository'), DocumentRepository);
+  replaceModule(projectFile('modules/appointments/repositories/AgencyClientRepository'), AgencyClientRepository);
   replaceModule(projectFile('modules/agency/repositories/AgencyRepository'), AgencyRepository);
   replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
@@ -381,4 +398,4 @@ function installAll() {
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());
 }
 
-module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyRepository, ROOT };
+module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyClientRepository, AgencyRepository, ROOT };
