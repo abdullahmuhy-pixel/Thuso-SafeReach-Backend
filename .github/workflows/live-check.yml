@@ -1,0 +1,20 @@
+# Runs scripts/live-check.mjs against the live server. Creates and deletes
+# throwaway accounts. Runs when the check changes, or by hand after a deploy.
+name: Live check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [travel-platform]
+    paths: ['scripts/live-check.mjs', '.github/workflows/live-check.yml']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/live-check.mjs
+        env:
+          API: ${{ vars.APP_API_BASE || 'https://tripwise-api-hxz9.onrender.com/api' }}

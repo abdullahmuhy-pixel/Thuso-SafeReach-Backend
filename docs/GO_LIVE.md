@@ -3,6 +3,18 @@
 What has to happen before Tripwise goes into Google Play and the App Store,
 in order. Each step says who does it.
 
+## Live server
+
+- API and web app: https://tripwise-api-hxz9.onrender.com (Render service
+  `tripwise-api-hxz9`, Starter, Frankfurt, branch `travel-platform`, deploys
+  on every push). Web app at `/app/`, staff desk at `/app/desk.html`.
+- Database: MongoDB Atlas project "Tripwise", free cluster `tripwise`
+  (AWS Frankfurt), user `tripwise_api` with read-write on database `tripwise`
+  only. The coursework cluster "Thuso" is separate.
+- The phone apps point at this server by default (`mobile/scripts/web.mjs`).
+- The "Live check" workflow signs up throwaway accounts, exercises the main
+  flows and deletes them again.
+
 ## 1. Done in the code (no action needed)
 
 - **Refuses to start half-configured.** In production the server stops with a

@@ -1,6 +1,8 @@
 // Pure helpers for build-web.mjs, kept separate so they can be unit tested
 // without Capacitor installed.
-export const DEFAULT_API = 'https://thuso-safereach-backend.onrender.com/api';
+// The live Tripwise server (Render service tripwise-api-hxz9). Override with
+// the APP_API_BASE repository variable or environment variable.
+export const DEFAULT_API = 'https://tripwise-api-hxz9.onrender.com/api';
 
 // Staff use the desk on the web; the store app is for travellers only.
 export function shouldCopy(rel) {

@@ -11,7 +11,7 @@ const SRC = join(here, '..', '..', 'app');
 const OUT = join(here, '..', 'www');
 
 const apiBase = checkApiBase(process.env.APP_API_BASE || DEFAULT_API);
-if (!process.env.APP_API_BASE) console.warn(`APP_API_BASE not set; using ${DEFAULT_API}. Make sure that server runs the travel-platform code.`);
+if (!process.env.APP_API_BASE) console.log(`Using the default API ${DEFAULT_API}.`);
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });

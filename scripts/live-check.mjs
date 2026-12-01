@@ -1,0 +1,74 @@
+// End-to-end check against a running Tripwise server. Creates a throwaway
+// traveller and agency, exercises the main flows, then deletes both accounts.
+//   API=https://<host>/api node scripts/live-check.mjs
+const API = (process.env.API || '').replace(/\/$/, '');
+if (!/^https:\/\//.test(API)) { console.error('Set API=https://<host>/api'); process.exit(2); }
+const SITE = API.replace(/\/api$/, '');
+let failed = 0;
+const ok = (cond, label, extra = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${label}${extra !== '' ? '  (' + extra + ')' : ''}`); if (!cond) failed++; };
+
+async function call(method, path, { token, body, raw } = {}) {
+  const headers = {};
+  if (token) headers.Authorization = 'Bearer ' + token;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (raw) headers['Content-Type'] = 'application/octet-stream';
+  const res = await fetch(API + path, { method, headers, body: raw || (body === undefined ? undefined : JSON.stringify(body)) });
+  let data = null;
+  try { data = await res.json(); } catch { /* empty body */ }
+  return { status: res.status, body: data };
+}
+const phone = () => '+2785' + String(Math.floor(1000000 + Math.random() * 8999999));
+const PASSWORD = 'Check' + Math.floor(Math.random() * 1e6) + '!Aa';
+
+const health = await call('GET', '/health');
+ok(health.status === 200 && health.body.status === 'ok', 'health');
+const platform = await call('GET', '/platform');
+ok(platform.status === 200 && platform.body.brand.name === 'Tripwise', 'brand is Tripwise', platform.body && platform.body.brand && platform.body.brand.name);
+ok(platform.status === 200 && ['accounts', 'safety', 'flights', 'appointments', 'agency'].every(m => platform.body.modules.some(x => x.id === m)), 'all modules on');
+for (const page of ['/app/', '/app/privacy.html', '/app/desk.html']) {
+  const r = await fetch(SITE + page);
+  ok(r.status === 200, 'page ' + page, r.status);
+}
+const flights = await call('GET', '/flights/search?origin=JNB&destination=LOS&departDate=2027-03-01');
+ok(flights.status === 503 || flights.status === 200, 'flight search answers', `${flights.status} ${flights.body && flights.body.error ? flights.body.error : ''}`);
+
+// Individual traveller
+const me = await call('POST', '/auth/register', { body: { fullName: 'Live Check', phoneNumber: phone(), password: PASSWORD } });
+ok(me.status === 201, 'sign up (individual)', `${me.status} ${me.body && me.body.error ? me.body.error : ''}`);
+const t = me.body && me.body.token;
+if (t) {
+  const za = await call('GET', '/appointments/services?country=ZA');
+  ok(za.status === 200 && za.body.services.length >= 7, 'South African services listed', za.body && za.body.services ? za.body.services.length : za.status);
+  const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(4000, 32)]);
+  const up = await call('POST', '/appointments/documents?serviceId=ng_us_visa&name=DS-160%20confirmation.pdf', { token: t, raw: pdf });
+  ok(up.status === 201 && up.body.document.checklistKey === 'ds-160-confirmation', 'upload filed on the checklist', `${up.status} ${up.body ? (up.body.error || up.body.document.checklistKey) : ''}`);
+  if (up.status === 201) {
+    const back = await fetch(`${API}/appointments/documents/${up.body.document._id}/file`, { headers: { Authorization: 'Bearer ' + t } });
+    const bytes = Buffer.from(await back.arrayBuffer());
+    ok(back.status === 200 && bytes.equals(pdf), 'document comes back intact (encrypted at rest)');
+  }
+  const req = await call('POST', '/appointments/requests', { token: t, body: { serviceId: 'za_dirco_legalisation', consent: true, location: 'Pretoria' } });
+  ok(req.status === 201, 'booking request sent', `${req.status} ${req.body && req.body.error ? req.body.error : ''}`);
+  const del = await call('DELETE', '/auth/me', { token: t, body: { password: PASSWORD } });
+  ok(del.status === 204, 'account deleted', del.status);
+  const after = await call('GET', '/appointments/requests', { token: t });
+  ok(after.status === 401, 'old session refused after deletion', after.status);
+}
+
+// Agency
+const ag = await call('POST', '/auth/register', { body: { fullName: 'Live Check', phoneNumber: phone(), password: PASSWORD, accountType: 'agency', agencyName: 'Live Check Agency' } });
+ok(ag.status === 201 && ag.body.user.accountType === 'agency', 'sign up (agency)', ag.status);
+const at = ag.body && ag.body.token;
+if (at) {
+  const c = await call('POST', '/appointments/clients', { token: at, body: { fullName: 'Test Client', consent: true } });
+  ok(c.status === 201, 'agency adds a client', c.status);
+  if (c.status === 201) {
+    const r = await call('POST', '/appointments/requests', { token: at, body: { serviceId: 'ng_nin', consent: true, clientId: c.body.client._id } });
+    ok(r.status === 201 && r.body.request.clientName === 'Test Client', 'request for a client', r.status);
+  }
+  const del = await call('DELETE', '/auth/me', { token: at, body: { password: PASSWORD } });
+  ok(del.status === 204, 'agency account deleted', del.status);
+}
+
+console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
+process.exit(failed ? 1 : 0);
