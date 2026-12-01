@@ -51,7 +51,9 @@ app.use(cors({
 // The traveller web app (app/). Served before the API rate limiter so that
 // loading the page's files never uses up a visitor's API allowance.
 app.use('/app', express.static(path.join(__dirname, 'app'), { maxAge: '1h', index: 'index.html' }));
-app.get('/', (req, res) => res.redirect('/app/'));
+// The public website (site/): home page, terms; /privacy is the app's policy.
+app.get('/privacy', (req, res) => res.redirect(301, '/app/privacy.html'));
+app.use(express.static(path.join(__dirname, 'site'), { maxAge: '1h', extensions: ['html'], index: 'index.html' }));
 
 // Keep the exact bytes for payment webhooks: their signatures are computed
 // over the raw body, and re-serialised JSON would not match.

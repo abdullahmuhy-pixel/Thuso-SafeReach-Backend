@@ -50,6 +50,12 @@ services:
         value: ZA
       - key: BRAND_CURRENCY
         value: ZAR
+      - key: BRAND_LEGAL_NAME
+        sync: false
+      - key: BRAND_LEGAL_REGISTRATION
+        sync: false
+      - key: BRAND_LEGAL_ADDRESS
+        sync: false
       - key: BRAND_SUPPORT_EMAIL
         sync: false
       - key: BRAND_SUPPORT_PHONE

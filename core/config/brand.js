@@ -8,6 +8,10 @@ function brand(env = process.env) {
     tagline: env.BRAND_TAGLINE || 'Find it. Book it. Travel safe.',
     supportEmail: env.BRAND_SUPPORT_EMAIL || null,
     supportPhone: env.BRAND_SUPPORT_PHONE || null,
+    // The registered company behind the brand, shown on the website and policies.
+    legalName: env.BRAND_LEGAL_NAME || null,
+    legalRegistration: env.BRAND_LEGAL_REGISTRATION || null,
+    legalAddress: env.BRAND_LEGAL_ADDRESS || null,
     country: env.BRAND_COUNTRY || 'ZA',
     currency: env.BRAND_CURRENCY || 'ZAR',
   };

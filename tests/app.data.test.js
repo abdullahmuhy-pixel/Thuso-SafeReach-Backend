@@ -81,15 +81,24 @@ describe('served by the API', () => {
   let app;
   before(async () => { const { startApp } = require('./helpers/setup'); app = await startApp(); });
   after(async () => { await app.close(); });
-  it('serves the app at /app/ and redirects / to it', async () => {
+  it('serves the website at /, the app at /app/, and the policies', async () => {
     const page = await fetch(app.base + '/app/');
     assert.equal(page.status, 200);
     assert.match(await page.text(), /<nav class="nav" id="nav"/);
     const data = await fetch(app.base + '/app/data/emergency-numbers.json');
     assert.equal(data.status, 200);
-    const root = await fetch(app.base + '/', { redirect: 'manual' });
-    assert.equal(root.status, 302);
-    assert.equal(root.headers.get('location'), '/app/');
+    const root = await fetch(app.base + '/');
+    assert.equal(root.status, 200);
+    assert.match(await root.text(), /From visa appointment to hotel check-in/);
+    const terms = await fetch(app.base + '/terms');
+    assert.equal(terms.status, 200);
+    assert.match(await terms.text(), /Cancellations and refunds/);
+    const privacy = await fetch(app.base + '/privacy', { redirect: 'manual' });
+    assert.equal(privacy.status, 301);
+    assert.equal(privacy.headers.get('location'), '/app/privacy.html');
+    assert.equal((await fetch(app.base + '/fonts/archivo-black.woff')).status, 200);
+    // The website never hides the API.
+    assert.equal((await fetch(app.base + '/api/health')).status, 200);
   });
   it('allows the app to reach OpenStreetMap, nothing else new', async () => {
     const csp = (await fetch(app.base + '/app/')).headers.get('content-security-policy');
