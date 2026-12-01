@@ -16,6 +16,7 @@ class LiteApiProvider {
     this.id = 'liteapi';
     this.name = 'LiteAPI';
     this.sandbox = /^sand/.test(apiKey || '');
+    this.places = new Map();
   }
 
   async call(path, { method = 'GET', body } = {}) {
@@ -39,10 +40,17 @@ class LiteApiProvider {
     } finally { clearTimeout(timer); }
   }
 
+  // Place lookups are billed per call (about $0.01) and a city's place ID does
+  // not change, so each destination is looked up once per server start.
   async findPlace(text) {
+    const key = text.trim().toLowerCase();
+    if (this.places.has(key)) return this.places.get(key);
     const r = await this.call('/data/places?textQuery=' + encodeURIComponent(text));
     const p = (r.data || [])[0];
-    return p ? { placeId: p.placeId, name: p.displayName, address: p.formattedAddress || null } : null;
+    const place = p ? { placeId: p.placeId, name: p.displayName, address: p.formattedAddress || null } : null;
+    if (this.places.size >= 2000) this.places.delete(this.places.keys().next().value);
+    this.places.set(key, place);
+    return place;
   }
 
   // q: { destination, checkIn, checkOut, rooms, adults, children, minStars, currency, nationality }

@@ -84,6 +84,13 @@ describe('LiteAPI search', () => {
     assert.ok(r.hotels.every(h => h.stars === null || h.stars >= 4));
   });
 
+  it('looks each destination up once, since place lookups are billed', async () => {
+    const log = [];
+    const p = new LiteApiProvider({ apiKey: 'sand_test', fetchImpl: fakeFetch(log) });
+    await p.search(q); await p.search({ ...q, checkIn: '2027-02-01', checkOut: '2027-02-03' }); await p.search({ ...q, destination: ' lagos ' });
+    assert.equal(log.filter(l => l.url.includes('/data/places')).length, 1);
+  });
+
   it('reports supplier errors', async () => {
     const p = new LiteApiProvider({ apiKey: 'bad', fetchImpl: async () => ({ ok: false, status: 401, json: async () => ({ error: { code: 401, message: 'unauthorized' } }) }) });
     await assert.rejects(p.search(q), /LiteAPI 401: unauthorized/);
