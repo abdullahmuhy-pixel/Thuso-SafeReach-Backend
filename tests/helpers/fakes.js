@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..', '..');
 let seq = 1;
 const oid = () => (seq++).toString(16).padStart(24, '0'); // always a valid 24-char hex ObjectId
 
-const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], documents: [], documentBlobs: {}, documentFolders: [], agencyClients: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, failNext: new Set() };
+const state = { users: [], branches: [], alerts: [], incidents: [], checkIns: [], dispatched: [], priceWatches: [], priceAlerts: [], apptWatches: [], apptAlerts: [], serviceRequests: [], stayRequests: [], documents: [], documentBlobs: {}, documentFolders: [], agencyClients: [], customers: [], trips: [], quotes: [], bookings: [], counters: {}, failNext: new Set() };
 
 // Lets a test make one repository method throw once, to prove the API
 // survives an unexpected failure instead of crashing.
@@ -288,6 +288,29 @@ const ServiceRequestRepository = {
   },
 };
 
+// Hotel and car hire requests: same shape as booking requests.
+const StayRequestRepository = {
+  async create(d) {
+    const r = { _id: oid(), status: 'new', agentId: null, quoteId: null, reference: null, history: [], createdAt: new Date(), updatedAt: new Date(), ...clone(d), userId: String(d.userId), clientId: d.clientId ? String(d.clientId) : null, ngoBranch: d.ngoBranch ? String(d.ngoBranch) : null };
+    state.stayRequests.push(r); return clone(r);
+  },
+  async findById(id) { return withPeople(byId(state.stayRequests, id)); },
+  async findByUser(userId) { return state.stayRequests.filter(r => r.userId === String(userId)).reverse().map(clone); },
+  async countOpenByUser(userId) { return state.stayRequests.filter(r => r.userId === String(userId) && ['new', 'in_progress', 'quoted', 'booked'].includes(r.status)).length; },
+  async update(id, fields, entry) {
+    const r = byId(state.stayRequests, id);
+    Object.assign(r, clone(fields), { updatedAt: new Date() });
+    if (fields.agentId) r.agentId = String(fields.agentId);
+    if (fields.quoteId) r.quoteId = String(fields.quoteId);
+    if (entry) r.history.push(clone(entry));
+    return withPeople(r);
+  },
+  async listForDesk({ branchId, status, kind } = {}) {
+    return state.stayRequests.filter(r => inScope(r, branchId) && (!status || r.status === status) && (!kind || r.kind === kind)).reverse().map(withPeople);
+  },
+  async deleteByClient(userId, clientId) { const before = state.stayRequests.length; state.stayRequests = state.stayRequests.filter(r => !(r.userId === String(userId) && r.clientId === String(clientId))); return before - state.stayRequests.length; },
+};
+
 // Uploaded documents: metadata, encrypted bytes and "not applicable" lists.
 const sameFolder = (a, k) => String(a.ownerId) === String(k.ownerId) && String(a.clientId || null) === String(k.clientId || null) && a.serviceId === k.serviceId;
 const DocumentRepository = {
@@ -348,6 +371,8 @@ PriceAlertRepository.deleteByUser = dropByUser('priceAlerts');
 AppointmentWatchRepository.deleteByUser = dropByUser('apptWatches');
 AppointmentAlertRepository.deleteByUser = dropByUser('apptAlerts');
 ServiceRequestRepository.deleteByUser = dropByUser('serviceRequests');
+StayRequestRepository.deleteByUser = dropByUser('stayRequests');
+AgencyRepository.linkUnlinkedByPhone = async (phoneNumber, userId) => { let n = 0; for (const c of state.customers) if (c.phoneNumber === phoneNumber && !c.userId) { c.userId = String(userId); n++; } return n; };
 AgencyRepository.unlinkUser = async userId => { let n = 0; for (const c of state.customers) if (c.userId && String(c.userId) === String(userId)) { c.userId = null; n++; } return n; };
 UserRepository.remove = async id => { state.users.splice(state.users.findIndex(u => u._id === String(id)), 1); };
 
@@ -358,6 +383,7 @@ function reset() {
   state.apptWatches = [];
   state.apptAlerts = [];
   state.serviceRequests = [];
+  state.stayRequests = [];
   state.documents = [];
   state.documentBlobs = {};
   state.documentFolders = [];
@@ -392,10 +418,11 @@ function installAll() {
   replaceModule(projectFile('modules/appointments/repositories/DocumentRepository'), DocumentRepository);
   replaceModule(projectFile('modules/appointments/repositories/AgencyClientRepository'), AgencyClientRepository);
   replaceModule(projectFile('modules/agency/repositories/AgencyRepository'), AgencyRepository);
+  replaceModule(projectFile('modules/stays/repositories/StayRequestRepository'), StayRequestRepository);
   replaceModule(projectFile('core/config/db'), async () => {});
   // The real rate limiters would start rejecting tests after 10 logins from
   // 127.0.0.1; they are a library concern, not something we are testing here.
   replaceModule(packageFile('express-rate-limit'), () => (req, res, next) => next());
 }
 
-module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyClientRepository, AgencyRepository, ROOT };
+module.exports = { state, reset, installAll, UserRepository, BranchRepository, PriceWatchRepository, PriceAlertRepository, AppointmentWatchRepository, AppointmentAlertRepository, ServiceRequestRepository, DocumentRepository, AgencyClientRepository, AgencyRepository, StayRequestRepository, ROOT };

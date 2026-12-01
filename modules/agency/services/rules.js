@@ -11,7 +11,7 @@ const fail = error => ({ ok: false, error });
 const realDate = s => isStr(s) && ISO.test(s) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
 
 const TRIP_STATUSES = ['planning', 'booked', 'travelling', 'completed', 'cancelled'];
-const ITEM_KINDS = ['flight', 'appointment', 'stay', 'transfer', 'activity', 'document', 'note'];
+const ITEM_KINDS = ['flight', 'appointment', 'stay', 'car_rental', 'transfer', 'activity', 'document', 'note'];
 const MANUAL_METHODS = ['eft', 'cash', 'card_machine'];
 
 function validateCustomer(b, { partial = false } = {}) {

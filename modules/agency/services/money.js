@@ -1,7 +1,7 @@
 // modules/agency/services/money.js — all money is whole cents (integers).
 // Floating-point rand never touches a total.
 const CURRENCIES = ['ZAR', 'NGN', 'USD', 'EUR', 'GBP'];
-const LINE_KINDS = ['flight', 'accommodation', 'appointment_service', 'visa_service', 'document_service', 'insurance', 'transfer', 'activity', 'service_fee', 'discount', 'other'];
+const LINE_KINDS = ['flight', 'accommodation', 'car_rental', 'appointment_service', 'visa_service', 'document_service', 'insurance', 'transfer', 'activity', 'service_fee', 'discount', 'other'];
 const MAX_CENTS = 100_000_000_00; // 100 million in any currency: a typo guard
 
 // "1 234.50", 1234.5, "1234,50" -> 123450 cents. Returns null if not money.
