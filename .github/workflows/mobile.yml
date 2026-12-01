@@ -144,8 +144,12 @@ jobs:
           APP=$(find build/Build/Products -maxdepth 2 -name '*.app' -type d | head -1)
           echo "Installing $APP"
           xcrun simctl install "$DEVICE" "$APP"
-          xcrun simctl launch "$DEVICE" "$(node -p "require('./capacitor.config.json').appId")"
-          sleep 25
+          # --stdout/--stderr capture Capacitor's own log, including JavaScript console messages.
+          xcrun simctl launch --stdout="$PWD/smoke-ios-app.txt" --stderr="$PWD/smoke-ios-app.txt" "$DEVICE" "$(node -p "require('./capacitor.config.json').appId")"
+          # Simulators (Intel ones especially) are slow on first launch; wait for the page to load.
+          for i in $(seq 1 24); do grep -q "WebView loaded" smoke-ios-app.txt 2>/dev/null && break; sleep 5; done
+          sleep 10
+          echo "--- app output ---"; cat smoke-ios-app.txt | head -60
           xcrun simctl io "$DEVICE" screenshot smoke-ios.png
           xcrun simctl spawn "$DEVICE" log show --last 2m --predicate 'process == "App"' --style compact > smoke-ios-log.txt || true
           echo "--- console ---"; grep -iE "error|uncaught|failed" smoke-ios-log.txt | grep -v "^Filtering" | head -40 || true
