@@ -3,9 +3,15 @@
 //             checking is done by the slotwatch worker (workers/slotwatch)
 //   assisted  a traveller asks and an agent books it on the official system
 //             (any service in the catalogue: services/serviceCatalog.js)
+const express = require('express');
 const appointmentRoutes = require('./routes/appointmentRoutes');
 const workerRoutes = require('./routes/workerRoutes');
 const serviceRoutes = require('./routes/serviceRoutes');
+
+// One mount for /api/appointments: services and requests, then alerts.
+const routes = express.Router();
+routes.use(serviceRoutes);
+routes.use(appointmentRoutes);
 
 module.exports = {
   id: 'appointments',
@@ -14,7 +20,6 @@ module.exports = {
   required: false,
   mounts: [
     ['/api/appointments/worker', workerRoutes],
-    ['/api/appointments', serviceRoutes],
-    ['/api/appointments', appointmentRoutes],
+    ['/api/appointments', routes],
   ],
 };
