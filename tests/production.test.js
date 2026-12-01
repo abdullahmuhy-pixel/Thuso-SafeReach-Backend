@@ -97,7 +97,7 @@ describe('health check and the API rate limit', () => {
   // Tests replace express-rate-limit with a pass-through, so these check how
   // server.js wires it rather than sending thousands of requests.
   const app = require('../server');
-  const stack = (app.router || app._router).stack;
+  const stack = app._router.stack; // Express 4
   const at = (pred) => stack.findIndex(pred);
 
   it('health check is registered before the rate limiter (the host calls it every few seconds)', () => {
