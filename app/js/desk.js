@@ -18,7 +18,7 @@ const desktop = window.matchMedia('(min-width: 1024px)');
 const wide = window.matchMedia('(min-width: 1280px)');
 
 const ctx = {
-  brand: { name: 'Tripwise' },
+  brand: { name: 'Boardright' },
   modules: ['accounts', 'safety'],
   live: false,
   render: () => render(),

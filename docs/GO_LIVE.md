@@ -1,6 +1,6 @@
 # Going live
 
-What has to happen before Tripwise goes into Google Play and the App Store,
+What has to happen before Boardright goes into Google Play and the App Store,
 in order. Each step says who does it.
 
 ## Live server
@@ -11,6 +11,9 @@ in order. Each step says who does it.
 - Database: MongoDB Atlas project "Tripwise", free cluster `tripwise`
   (AWS Frankfurt), user `tripwise_api` with read-write on database `tripwise`
   only. The coursework cluster "Thuso" is separate.
+- The server, database and database user keep their internal names from
+  before the rename to Boardright (`tripwise-...`). Users never see them;
+  renaming them would create a new service and a new web address.
 - The phone apps point at this server by default (`mobile/scripts/web.mjs`).
 - The "Live check" workflow signs up throwaway accounts, exercises the main
   flows and deletes them again.
@@ -54,7 +57,7 @@ in order. Each step says who does it.
 
 1. MongoDB Atlas: create a cluster (AWS, Frankfurt), a database user, and
    allow access from anywhere (`0.0.0.0/0`, Render has no fixed address on
-   Starter). Copy the connection string and put `/tripwise` before the `?`.
+   Starter). Copy the connection string and put `/boardright` before the `?`.
 2. Render: New, Blueprint, choose this repository, branch `travel-platform`.
    Fill in `MONGO_URI`, the three `BOOTSTRAP_ADMIN_*` values and your support
    email; leave the others blank for now. Create.

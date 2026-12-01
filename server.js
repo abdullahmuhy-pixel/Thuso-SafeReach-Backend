@@ -1,4 +1,4 @@
-// server.js — Tripwise platform API.
+// server.js — Boardright platform API.
 // Grew out of the Thuso SafeReach backend (WIL 3, XADAD7112/w, Task 2); the
 // SafeReach features now live in modules/safety as one product line among several.
 require('dotenv').config();

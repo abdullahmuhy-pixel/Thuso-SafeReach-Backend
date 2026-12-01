@@ -1,4 +1,4 @@
-# Tripwise — platform plan
+# Boardright — platform plan
 
 A travel and tourism agency platform built on the Thuso SafeReach backend.
 One account works across all of these:
@@ -8,7 +8,7 @@ One account works across all of these:
 3. **SafeReach**: check-ins, SOS and incident reporting while you travel.
 4. **Agency**: trips, quotes, bookings, payments and customer records for staff.
 
-The product is called **Tripwise** (renamed from the working name Thuso Travel
+The product is called **Boardright** (renamed from the working name Thuso Travel
 on 1 December 2026). It grew out of Thuso SafeReach, a WIL coursework app; the
 safety module keeps the SafeReach name inside the code. The name shown to
 users comes from `BRAND_NAME`, so an agency can run it under its own name.

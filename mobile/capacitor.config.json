@@ -1,6 +1,6 @@
 {
-  "appId": "com.tripwise.app",
-  "appName": "Tripwise",
+  "appId": "com.boardright.app",
+  "appName": "Boardright",
   "webDir": "www",
   "android": {
     "allowMixedContent": false

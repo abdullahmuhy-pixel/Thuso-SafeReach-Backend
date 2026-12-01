@@ -1,6 +1,6 @@
-# Tripwise — platform API
+# Boardright — platform API
 
-Backend for **Tripwise**, a travel and tourism agency platform. One API
+Backend for **Boardright**, a travel and tourism agency platform. One API
 serves every product line:
 
 | Module | What it does | Status |

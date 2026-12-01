@@ -15,12 +15,12 @@ function checkConfig(env = process.env) {
   const add = (id, label, ok, required, help) => checks.push({ id, label, ok: !!ok, required, help });
 
   add('database', 'Database connection (MONGO_URI)', /^mongodb(\+srv)?:\/\//.test(env.MONGO_URI || ''), true,
-    'Paste the MongoDB Atlas connection string, with its own database name such as /tripwise.');
+    'Paste the MongoDB Atlas connection string, with its own database name such as /boardright.');
   add('jwt', 'Sign-in secret (JWT_SECRET, 32+ characters)', (env.JWT_SECRET || '').length >= 32 && !/replace_with/.test(env.JWT_SECRET), true,
     'Use a long random value. The deploy file generates one.');
   add('encryption', 'Document encryption key (DATA_ENCRYPTION_KEY, 32 bytes)', base64Bytes(env.DATA_ENCRYPTION_KEY) === 32, true,
     'Needed to encrypt uploaded documents. Keep a copy somewhere safe: losing it makes stored documents unreadable.');
-  add('brand', 'Business name (BRAND_NAME)', !!env.BRAND_NAME, false, 'Shown in the app; defaults to Tripwise.');
+  add('brand', 'Business name (BRAND_NAME)', !!env.BRAND_NAME, false, 'Shown in the app; defaults to Boardright.');
   add('support', 'Support contact (BRAND_SUPPORT_EMAIL)', /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(env.BRAND_SUPPORT_EMAIL || ''), false,
     'Shown on the privacy policy; both app stores require a contact.');
   add('flights', 'Flight prices (TRAVELPAYOUTS_TOKEN or DUFFEL_TOKEN)', !!(env.TRAVELPAYOUTS_TOKEN || env.DUFFEL_TOKEN), false,
@@ -49,7 +49,7 @@ function checkConfig(env = process.env) {
 function bootstrapAdminInput(env = process.env) {
   const phone = (env.BOOTSTRAP_ADMIN_PHONE || '').replace(/[\s-]/g, '');
   const password = env.BOOTSTRAP_ADMIN_PASSWORD || '';
-  const name = (env.BOOTSTRAP_ADMIN_NAME || 'Tripwise Admin').trim();
+  const name = (env.BOOTSTRAP_ADMIN_NAME || 'Boardright Admin').trim();
   if (!phone && !password) return { skip: true };
   if (!PATTERNS.phoneNumber.test(phone)) return { error: 'BOOTSTRAP_ADMIN_PHONE is not a valid phone number (e.g. +27821234567)' };
   if (!PATTERNS.password.test(password)) return { error: 'BOOTSTRAP_ADMIN_PASSWORD must be 8+ characters with a capital letter, a number and one of @ $ ! % * ? &' };

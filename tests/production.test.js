@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const { checkConfig, bootstrapAdminInput } = require('../core/config/production');
 
 const good = {
-  MONGO_URI: 'mongodb+srv://u:p@cluster0.example.mongodb.net/tripwise',
+  MONGO_URI: 'mongodb+srv://u:p@cluster0.example.mongodb.net/boardright',
   JWT_SECRET: crypto.randomBytes(32).toString('base64'),
   DATA_ENCRYPTION_KEY: crypto.randomBytes(32).toString('base64'),
 };
@@ -39,7 +39,7 @@ describe('bootstrapAdminInput', () => {
     assert.ok(bootstrapAdminInput({ BOOTSTRAP_ADMIN_PHONE: '+27821234567', BOOTSTRAP_ADMIN_PASSWORD: 'weak' }).error);
     assert.ok(bootstrapAdminInput({ BOOTSTRAP_ADMIN_PHONE: 'abc', BOOTSTRAP_ADMIN_PASSWORD: 'Passw0rd!' }).error);
     assert.deepEqual(bootstrapAdminInput({ BOOTSTRAP_ADMIN_PHONE: '+27 82 123 4567', BOOTSTRAP_ADMIN_PASSWORD: 'Passw0rd!' }),
-      { phone: '+27821234567', password: 'Passw0rd!', name: 'Tripwise Admin' });
+      { phone: '+27821234567', password: 'Passw0rd!', name: 'Boardright Admin' });
   });
 });
 

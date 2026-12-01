@@ -1,6 +1,6 @@
 // Pure helpers for build-web.mjs, kept separate so they can be unit tested
 // without Capacitor installed.
-// The live Tripwise server (Render service tripwise-api-hxz9). Override with
+// The live Boardright server (Render service tripwise-api-hxz9). Override with
 // the APP_API_BASE repository variable or environment variable.
 export const DEFAULT_API = 'https://tripwise-api-hxz9.onrender.com/api';
 

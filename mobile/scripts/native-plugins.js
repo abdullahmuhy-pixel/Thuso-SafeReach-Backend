@@ -6,4 +6,4 @@ import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { SplashScreen } from '@capacitor/splash-screen';
 
-window.TripwiseNative = { App, Browser, SplashScreen, SystemBars };
+window.BoardrightNative = { App, Browser, SplashScreen, SystemBars };

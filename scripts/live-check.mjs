@@ -1,4 +1,4 @@
-// End-to-end check against a running Tripwise server. Creates a throwaway
+// End-to-end check against a running Boardright server. Creates a throwaway
 // traveller and agency, exercises the main flows, then deletes both accounts.
 //   API=https://<host>/api node scripts/live-check.mjs
 const API = (process.env.API || '').replace(/\/$/, '');
@@ -23,7 +23,7 @@ const PASSWORD = 'Check' + Math.floor(Math.random() * 1e6) + '!Aa';
 const health = await call('GET', '/health');
 ok(health.status === 200 && health.body.status === 'ok', 'health');
 const platform = await call('GET', '/platform');
-ok(platform.status === 200 && platform.body.brand.name === 'Tripwise', 'brand is Tripwise', platform.body && platform.body.brand && platform.body.brand.name);
+ok(platform.status === 200 && platform.body.brand.name === 'Boardright', 'brand is Boardright', platform.body && platform.body.brand && platform.body.brand.name);
 ok(platform.status === 200 && ['accounts', 'safety', 'flights', 'appointments', 'agency'].every(m => platform.body.modules.some(x => x.id === m)), 'all modules on');
 for (const page of ['/app/', '/app/privacy.html', '/app/desk.html']) {
   const r = await fetch(SITE + page);

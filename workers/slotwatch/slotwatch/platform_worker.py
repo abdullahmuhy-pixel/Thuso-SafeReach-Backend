@@ -1,4 +1,4 @@
-"""Platform mode: slotwatch as the checking worker for the Tripwise API.
+"""Platform mode: slotwatch as the checking worker for the Boardright API.
 
 The API owns travellers, their (encrypted) details, filters and alerts. This
 worker only:

@@ -1,8 +1,8 @@
 {
-  "name": "tripwise-mobile",
+  "name": "boardright-mobile",
   "private": true,
   "version": "1.0.0",
-  "description": "Google Play and App Store builds of the Tripwise traveller app (Capacitor shell around ../app).",
+  "description": "Google Play and App Store builds of the Boardright traveller app (Capacitor shell around ../app).",
   "engines": {
     "node": ">=22"
   },

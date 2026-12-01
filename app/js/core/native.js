@@ -5,11 +5,11 @@
 // function here does nothing.
 const cap = () => window.Capacitor;
 export const isNative = () => !!(cap() && cap().isNativePlatform && cap().isNativePlatform());
-// The store build bundles the plugin wrappers into window.TripwiseNative
+// The store build bundles the plugin wrappers into window.BoardrightNative
 // (mobile/scripts/native-plugins.js); Capacitor.Plugins is the fallback.
 const plugin = name => {
   if (!isNative()) return null;
-  return (window.TripwiseNative && window.TripwiseNative[name]) || (cap().Plugins && cap().Plugins[name]) || null;
+  return (window.BoardrightNative && window.BoardrightNative[name]) || (cap().Plugins && cap().Plugins[name]) || null;
 };
 
 // Outside links (official portals, airline sites) open in the system's in-app

@@ -1,10 +1,12 @@
-# Render Blueprint for the Tripwise API (travel-platform branch).
+# Render Blueprint for the Boardright API (travel-platform branch).
 # In Render: New > Blueprint, pick this repository and the travel-platform
 # branch. Render creates the service, generates the secrets marked
 # generateValue, and asks for the values marked sync: false.
 # The coursework service on main is not touched by this file.
 services:
   - type: web
+    # Internal service name from before the rename to Boardright. Changing it
+    # here would make Render create a second service with a new address.
     name: tripwise-api
     runtime: node
     branch: travel-platform
@@ -39,9 +41,9 @@ services:
         sync: false
       # Brand
       - key: BRAND_NAME
-        value: Tripwise
+        value: Boardright
       - key: BRAND_SHORT_NAME
-        value: Tripwise
+        value: Boardright
       - key: BRAND_TAGLINE
         value: Find it. Book it. Travel safe.
       - key: BRAND_COUNTRY
