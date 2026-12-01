@@ -108,4 +108,29 @@ router.patch(
   }
 );
 
+// Delete your own traveller account and the data the app holds about you
+// (required by Google Play and the App Store for apps with sign-up). Each
+// module erases its own data; agency booking records are unlinked, not
+// deleted, because they are the business's financial records. Staff accounts
+// are removed by an admin instead.
+router.delete('/me', passwordLimiter, authenticate, async (req, res) => {
+  const password = req.body && req.body.password;
+  if (typeof password !== 'string' || !password || password.length > 200) {
+    return res.status(400).json({ error: 'Enter your password to confirm' });
+  }
+  if (req.user.role !== 'member') {
+    return res.status(403).json({ error: 'Staff accounts are removed by an administrator' });
+  }
+  const user = await UserRepository.findById(req.user._id);
+  if (!user || !(await AuthService.verifyPassword(password, user.passwordHash))) {
+    return res.status(400).json({ error: 'That password is not correct' });
+  }
+  const { enabledModules } = require('../../index'); // required here: the registry requires this file
+  for (const m of enabledModules()) {
+    if (typeof m.erase === 'function') await m.erase(user._id);
+  }
+  await UserRepository.remove(user._id);
+  res.status(204).end();
+});
+
 module.exports = router;

@@ -74,6 +74,9 @@ class CheckInRepository {
   async findAllExpiredActive() {
     return CheckIn.find({ status: 'active', expiresAt: { $lte: new Date() } });
   }
+
+  // Account deletion: everything this traveller created here.
+  async deleteByUser(userId) { return (await CheckIn.deleteMany({ userId })).deletedCount; }
 }
 
 module.exports = new CheckInRepository();

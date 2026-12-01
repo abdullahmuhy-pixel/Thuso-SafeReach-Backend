@@ -9,6 +9,9 @@ class PriceAlertRepository {
     return PriceAlert.find(q).sort({ createdAt: -1 }).limit(limit);
   }
   async markRead(id, userId) { return PriceAlert.findOneAndUpdate({ _id: id, userId }, { read: true }, { new: true }); }
+
+  // Account deletion: everything this traveller created here.
+  async deleteByUser(userId) { return (await PriceAlert.deleteMany({ userId })).deletedCount; }
 }
 
 module.exports = new PriceAlertRepository();

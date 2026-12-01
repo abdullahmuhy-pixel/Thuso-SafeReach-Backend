@@ -28,6 +28,9 @@ class IncidentRepository {
   async markReviewed(id, coordinatorId) {
     return Incident.findByIdAndUpdate(id, { reviewedBy: coordinatorId }, { new: true });
   }
+
+  // Account deletion: everything this traveller created here.
+  async deleteByUser(userId) { return (await Incident.deleteMany({ userId })).deletedCount; }
 }
 
 module.exports = new IncidentRepository();

@@ -13,6 +13,10 @@ const routes = express.Router();
 routes.use(serviceRoutes);
 routes.use(appointmentRoutes);
 
+const AppointmentWatchRepository = require('./repositories/AppointmentWatchRepository');
+const AppointmentAlertRepository = require('./repositories/AppointmentAlertRepository');
+const ServiceRequestRepository = require('./repositories/ServiceRequestRepository');
+
 module.exports = {
   id: 'appointments',
   name: 'Appointments',
@@ -22,4 +26,10 @@ module.exports = {
     ['/api/appointments/worker', workerRoutes],
     ['/api/appointments', routes],
   ],
+  // Deleting watches deletes the encrypted identity details with them.
+  async erase(userId) {
+    await AppointmentWatchRepository.deleteByUser(userId);
+    await AppointmentAlertRepository.deleteByUser(userId);
+    await ServiceRequestRepository.deleteByUser(userId);
+  },
 };

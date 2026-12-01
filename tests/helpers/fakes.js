@@ -286,6 +286,19 @@ const ServiceRequestRepository = {
   },
 };
 
+// Account deletion: each fake removes the user's own records like deleteMany.
+const dropByUser = key => async userId => { const before = state[key].length; state[key] = state[key].filter(r => String(r.userId && r.userId._id ? r.userId._id : r.userId) !== String(userId)); return before - state[key].length; };
+SOSAlertRepository.deleteByUser = dropByUser('alerts');
+IncidentRepository.deleteByUser = dropByUser('incidents');
+CheckInRepository.deleteByUser = dropByUser('checkIns');
+PriceWatchRepository.deleteByUser = dropByUser('priceWatches');
+PriceAlertRepository.deleteByUser = dropByUser('priceAlerts');
+AppointmentWatchRepository.deleteByUser = dropByUser('apptWatches');
+AppointmentAlertRepository.deleteByUser = dropByUser('apptAlerts');
+ServiceRequestRepository.deleteByUser = dropByUser('serviceRequests');
+AgencyRepository.unlinkUser = async userId => { let n = 0; for (const c of state.customers) if (c.userId && String(c.userId) === String(userId)) { c.userId = null; n++; } return n; };
+UserRepository.remove = async id => { state.users.splice(state.users.findIndex(u => u._id === String(id)), 1); };
+
 function reset() {
   for (const k of ['users', 'branches', 'alerts', 'incidents', 'checkIns', 'dispatched']) state[k].length = 0;
   state.priceWatches = [];

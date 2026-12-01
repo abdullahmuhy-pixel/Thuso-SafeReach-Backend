@@ -1,5 +1,5 @@
 // Profile: sign in / create account, password, settings.
-import { post, patch, session, apiBase, setApiBase, queuedCount } from '../core/api.js';
+import { post, patch, request, session, apiBase, setApiBase, queuedCount } from '../core/api.js';
 import { store } from '../core/store.js';
 import { h, icon, sheet, toast, formData, confirmSheet } from '../core/ui.js';
 
@@ -71,6 +71,28 @@ function changePassword() {
   });
 }
 
+// Store rules (Google Play and the App Store) require in-app account deletion.
+function deleteAccount() {
+  sheet('Delete account', close => {
+    const err = h('div.notice.danger.hidden');
+    const form = h('form.form', err,
+      h('p', 'This permanently deletes your account and what the app stores for you: check-ins, SOS alerts, incident reports, price watches, appointment alerts with their document details, and booking requests.'),
+      h('p.small.muted', 'If you booked travel with us, the agency keeps its booking and payment records as the law requires, but they are no longer linked to an app account. Data saved only on this phone (trips, safety profile) stays until you clear it.'),
+      h('label.field', 'Password', h('input', { name: 'password', type: 'password', autocomplete: 'current-password', required: true })),
+      h('button.btn.block.danger', { type: 'submit' }, 'Delete my account'));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      try {
+        await request('/auth/me', { method: 'DELETE', body: { password: formData(form).password } });
+        session.clear();
+        close();
+        toast('Your account has been deleted');
+      } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
+    });
+    return form;
+  });
+}
+
 function settingRow(label, desc, control) {
   return h('li', h('div.row.between', h('div', { style: 'flex:1;min-width:200px' }, h('b', label), desc ? h('div.small.muted', desc) : null), control));
 }
@@ -85,7 +107,8 @@ export async function render(view, route, ctx) {
       h('div.row', { style: 'margin-top:14px' },
         h('button.btn.secondary', { onclick: changePassword }, 'Change password'),
         h('button.btn.secondary', { onclick: async () => { if (await confirmSheet('Sign out', 'Sign out on this device?', 'Sign out')) { session.clear(); toast('Signed out'); } } },
-          icon('logout', 'sm'), 'Sign out')))
+          icon('logout', 'sm'), 'Sign out')),
+      user.role === 'member' ? h('p.small', { style: 'margin:14px 0 0' }, h('a', { href: '#', onclick: e => { e.preventDefault(); deleteAccount(); } }, 'Delete account')) : null)
     : signInPrompt('Sign in to save price watches, get appointment alerts and use check-ins and SOS alerts.');
 
   const theme = store.get('theme', 'system');
@@ -118,5 +141,6 @@ export async function render(view, route, ctx) {
           toast('Cleared'); setTimeout(() => location.reload(), 600);
         } }, 'Clear'))),
     ),
-    h('p.small.muted', { style: 'margin-top:16px' }, `${ctx.brand.name}. Emergency services come first: in danger, call the local emergency number before using this app.`));
+    h('p.small.muted', { style: 'margin-top:16px' }, `${ctx.brand.name}. Emergency services come first: in danger, call the local emergency number before using this app. `,
+      h('a', { href: 'privacy.html', target: '_blank', rel: 'noopener' }, 'Privacy policy')));
 }

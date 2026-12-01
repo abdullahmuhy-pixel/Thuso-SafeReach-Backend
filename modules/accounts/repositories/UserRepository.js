@@ -122,6 +122,8 @@ class UserRepository {
     }
     return false;
   }
+
+  async remove(id) { return User.findByIdAndDelete(id); }
 }
 
 // Exported as a single shared instance — every route imports the same

@@ -80,6 +80,10 @@ class AgencyRepository {
   // ── reports ──
   quotesBetween(from, to, branchId) { return Quote.find({ ...scope(branchId), createdAt: { $gte: from, $lt: to } }); }
   bookingsBetween(from, to, branchId) { return Booking.find({ ...scope(branchId), createdAt: { $gte: from, $lt: to } }); }
+
+  // Account deletion: customer records, quotes and bookings are the agency's
+  // business records, so the link to the app account is removed instead.
+  async unlinkUser(userId) { return (await Customer.updateMany({ userId }, { $set: { userId: null } })).modifiedCount; }
 }
 
 module.exports = new AgencyRepository();

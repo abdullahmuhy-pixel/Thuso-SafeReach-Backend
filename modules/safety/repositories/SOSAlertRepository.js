@@ -29,6 +29,9 @@ class SOSAlertRepository {
       { new: true }
     );
   }
+
+  // Account deletion: everything this traveller created here.
+  async deleteByUser(userId) { return (await SOSAlert.deleteMany({ userId })).deletedCount; }
 }
 
 module.exports = new SOSAlertRepository();

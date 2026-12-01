@@ -30,6 +30,9 @@ class AppointmentWatchRepository {
     return AppointmentWatch.find(branchFilter(branchId)).sort({ updatedAt: -1 }).limit(200)
       .populate('userId', 'fullName phoneNumber');
   }
+
+  // Account deletion: everything this traveller created here.
+  async deleteByUser(userId) { return (await AppointmentWatch.deleteMany({ userId })).deletedCount; }
 }
 
 module.exports = new AppointmentWatchRepository();

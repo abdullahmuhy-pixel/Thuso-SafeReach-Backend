@@ -22,6 +22,9 @@ class PriceWatchRepository {
   }
 
   async remove(id) { return PriceWatch.findByIdAndDelete(id); }
+
+  // Account deletion: everything this traveller created here.
+  async deleteByUser(userId) { return (await PriceWatch.deleteMany({ userId })).deletedCount; }
 }
 
 module.exports = new PriceWatchRepository();

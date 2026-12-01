@@ -7,6 +7,10 @@ const incidentRoutes = require('./routes/incidentRoutes');
 const coordinatorRoutes = require('./routes/coordinatorRoutes');
 const CheckInSweeper = require('./services/CheckInSweeper');
 
+const CheckInRepository = require('./repositories/CheckInRepository');
+const IncidentRepository = require('./repositories/IncidentRepository');
+const SOSAlertRepository = require('./repositories/SOSAlertRepository');
+
 module.exports = {
   id: 'safety',
   name: 'SafeReach',
@@ -19,4 +23,9 @@ module.exports = {
     ['/api/coordinator', coordinatorRoutes],
   ],
   start() { CheckInSweeper.start(); },
+  async erase(userId) {
+    await CheckInRepository.deleteByUser(userId);
+    await IncidentRepository.deleteByUser(userId);
+    await SOSAlertRepository.deleteByUser(userId);
+  },
 };

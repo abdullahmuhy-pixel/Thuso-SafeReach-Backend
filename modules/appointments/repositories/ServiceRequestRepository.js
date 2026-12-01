@@ -19,6 +19,9 @@ class ServiceRequestRepository {
     if (country) q.country = country;
     return ServiceRequest.find(q).sort({ updatedAt: -1 }).limit(300).populate('userId', 'fullName phoneNumber').populate('agentId', 'fullName');
   }
+
+  // Account deletion: everything this traveller created here.
+  async deleteByUser(userId) { return (await ServiceRequest.deleteMany({ userId })).deletedCount; }
 }
 
 module.exports = new ServiceRequestRepository();

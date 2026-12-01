@@ -4,6 +4,8 @@ const paymentRoutes = require('./routes/paymentRoutes');
 const travellerRoutes = require('./routes/travellerRoutes');
 const staffRoutes = require('./routes/staffRoutes');
 
+const AgencyRepository = require('./repositories/AgencyRepository');
+
 module.exports = {
   id: 'agency',
   name: 'Agency',
@@ -14,4 +16,5 @@ module.exports = {
     ['/api/agency/my', travellerRoutes],
     ['/api/agency', staffRoutes],
   ],
+  async erase(userId) { await AgencyRepository.unlinkUser(userId); },
 };
