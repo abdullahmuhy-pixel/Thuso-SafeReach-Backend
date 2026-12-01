@@ -1,16 +1,22 @@
-// Notifications on this phone or browser (Web Push). The server sends them
-// for appointment slots, flight price drops, quotes and request updates (the
-// app), and SOS alerts and missed check-ins (the staff desk).
+// Notifications on this phone or browser. The server sends them for
+// appointment slots, flight price drops, quotes and request updates (the app),
+// and SOS alerts and missed check-ins (the staff desk).
+// Browsers use Web Push; the Android store app uses Firebase Cloud Messaging
+// through the Capacitor push plugin.
 import { get, post, request, session } from './api.js';
-import { isNative } from './native.js';
+import { isNative, nativePlugin, nativePlatform } from './native.js';
+import { store } from './store.js';
+import { go } from './router.js';
 import { h, toast } from './ui.js';
 
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
-// 'ok' | 'native' (store app) | 'install' (iPhone: add to home screen first) | 'unsupported'
+// 'ok' (browser) | 'app' (Android store app) | 'native' (store app without
+// notifications yet: iPhone) | 'install' (iPhone browser: add to home screen first) | 'unsupported'
+const appPush = () => nativePlugin('PushNotifications');
 export function pushSupport() {
-  if (isNative()) return 'native';
+  if (isNative()) return nativePlatform() === 'android' && appPush() ? 'app' : 'native';
   const has = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   if (isIos() && !standalone()) return 'install';
   return has && window.isSecureContext ? 'ok' : 'unsupported';
@@ -37,6 +43,13 @@ function deviceName() {
 // 'on' | 'off' | 'blocked' | support state
 export async function pushState() {
   const support = pushSupport();
+  if (support === 'app') {
+    try {
+      const { receive } = await appPush().checkPermissions();
+      if (receive === 'denied') return 'blocked';
+      return receive === 'granted' && store.get('pushToken') ? 'on' : 'off';
+    } catch { return 'off'; }
+  }
   if (support !== 'ok') return support;
   if (Notification.permission === 'denied') return 'blocked';
   try {
@@ -46,7 +59,49 @@ export async function pushState() {
   } catch { return 'off'; }
 }
 
+// The store app: ask permission, register with Firebase, send the token.
+let tokenWaiters = [];
+let appListeners = false;
+function listenApp() {
+  if (appListeners) return;
+  appListeners = true;
+  const p = appPush();
+  p.addListener('registration', ({ value }) => {
+    const waiting = tokenWaiters; tokenWaiters = [];
+    waiting.forEach(w => w.resolve(value));
+    if (!waiting.length && store.get('pushToken') && session.signedIn) saveAppToken(value).catch(() => {}); // token refreshed
+  });
+  p.addListener('registrationError', ({ error }) => {
+    const waiting = tokenWaiters; tokenWaiters = [];
+    waiting.forEach(w => w.reject(new Error(error || 'Could not register for notifications')));
+  });
+  // Tapping a notification opens the screen it is about.
+  p.addListener('pushNotificationActionPerformed', ({ notification }) => {
+    const url = notification && notification.data && notification.data.url;
+    const hash = url && url.includes('#/') ? url.slice(url.indexOf('#/') + 2) : null;
+    if (hash) go(hash);
+  });
+}
+async function saveAppToken(token) {
+  await post('/push/subscribe', { fcmToken: token, platform: nativePlatform(), app: 'app', device: 'Boardright app, Android' });
+  store.set('pushToken', token);
+}
+async function enableApp() {
+  const p = appPush();
+  listenApp();
+  const { receive } = await p.requestPermissions();
+  if (receive !== 'granted') throw new Error('Notifications are blocked. Allow them in Settings > Apps > Boardright > Notifications.');
+  try { await p.createChannel({ id: 'alerts', name: 'Alerts', description: 'Appointment slots, price drops, quotes and request updates', importance: 4, visibility: 1, vibration: true }); } catch { /* older Android */ }
+  const token = await new Promise((resolve, reject) => {
+    tokenWaiters.push({ resolve, reject });
+    p.register().catch(reject);
+    setTimeout(() => reject(new Error('Could not reach the notification service. Check the connection and try again.')), 20000);
+  });
+  await saveAppToken(token);
+}
+
 export async function enablePush(app = 'app') {
+  if (pushSupport() === 'app') { if (!session.signedIn) throw new Error('Sign in first'); return enableApp(); }
   if (pushSupport() !== 'ok') throw new Error('Notifications are not available in this browser');
   if (!session.signedIn) throw new Error('Sign in first');
   const permission = await Notification.requestPermission();
@@ -69,6 +124,14 @@ export async function enablePush(app = 'app') {
 }
 
 export async function disablePush() {
+  if (pushSupport() === 'app') {
+    const token = store.get('pushToken');
+    store.remove('pushToken');
+    if (token && session.signedIn) { try { await request('/push/subscribe', { method: 'DELETE', body: { endpoint: `fcm:${token}` } }); } catch { /* removed on next failed send */ } }
+    try { await appPush().unregister(); } catch { /* plugin without unregister */ }
+    return;
+  }
+  if (pushSupport() !== 'ok') return;
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = reg && await reg.pushManager.getSubscription();
   if (!sub) return;
@@ -80,6 +143,15 @@ export const sendTestPush = (app = 'app') => post('/push/test', { app });
 
 // On start: keep this device linked to whoever is signed in now.
 export async function refreshPush(app = 'app') {
+  if (pushSupport() === 'app') {
+    if (!store.get('pushToken') || !session.signedIn) return;
+    try {
+      listenApp();
+      const { receive } = await appPush().checkPermissions();
+      if (receive === 'granted') await appPush().register(); // a new token arrives through the listener
+    } catch { /* next start */ }
+    return;
+  }
   if (pushSupport() !== 'ok' || !session.signedIn || Notification.permission !== 'granted') return;
   try {
     const reg = await navigator.serviceWorker.getRegistration();
@@ -91,10 +163,10 @@ export async function refreshPush(app = 'app') {
 // Settings control: a switch with a short status line and a test button.
 
 const STATE_TEXT = {
-  native: 'Notifications in the store app are coming with the next app update. Until then, open Boardright in Chrome or Safari to turn them on.',
+  native: 'Notifications in the iPhone app are coming soon. Until then, add Boardright to your home screen from Safari and turn them on there.',
   install: 'On iPhone, first add Boardright to your home screen (Share, then Add to Home Screen), open it from there, and turn notifications on.',
   unsupported: 'This browser cannot show notifications.',
-  blocked: 'Notifications are blocked for this site. Allow them in the browser settings, then come back.',
+  blocked: isNative() ? 'Notifications are blocked. Allow them in Settings > Apps > Boardright > Notifications.' : 'Notifications are blocked for this site. Allow them in the browser settings, then come back.',
 };
 
 export function pushControl(app = 'app', { desc = '' } = {}) {

@@ -15,6 +15,13 @@
       "launchAutoHide": true,
       "backgroundColor": "#0f6b63",
       "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     }
   }
 }

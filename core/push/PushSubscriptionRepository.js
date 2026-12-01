@@ -4,8 +4,8 @@ const PushSubscription = require('./PushSubscription');
 class PushSubscriptionRepository {
   // One endpoint belongs to one account: signing in as someone else on the
   // same browser moves it.
-  async upsert({ userId, endpoint, keys, app, device }) {
-    return PushSubscription.findOneAndUpdate({ endpoint }, { userId, endpoint, keys, app, device, failures: 0 },
+  async upsert({ userId, endpoint, keys = null, kind = 'web', token = null, platform = 'web', app, device }) {
+    return PushSubscription.findOneAndUpdate({ endpoint }, { userId, endpoint, keys, kind, token, platform, app, device, failures: 0 },
       { upsert: true, new: true, setDefaultsOnInsert: true });
   }
   async findByUsers(userIds, app = null) {

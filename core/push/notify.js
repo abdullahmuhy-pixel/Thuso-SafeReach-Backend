@@ -6,9 +6,12 @@
 // that caused it.
 const PushSubscriptionRepository = require('./PushSubscriptionRepository');
 const webpush = require('./webpush');
+const fcm = require('./fcm');
 
-let sender = (sub, msg, opts) => webpush.send(sub, msg, opts);
-const setSender = fn => { sender = fn || ((sub, msg, opts) => webpush.send(sub, msg, opts)); };
+// Browsers get Web Push; the Android store app gets Firebase Cloud Messaging.
+const defaultSender = (sub, msg, opts) => (sub.kind === 'fcm' ? fcm.send(sub, msg, opts) : webpush.send(sub, msg, opts));
+let sender = defaultSender;
+const setSender = fn => { sender = fn || defaultSender; };
 
 const MAX_FAILURES = 5;
 

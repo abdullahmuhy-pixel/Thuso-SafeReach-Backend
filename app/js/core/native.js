@@ -12,6 +12,9 @@ const plugin = name => {
   return (window.BoardrightNative && window.BoardrightNative[name]) || (cap().Plugins && cap().Plugins[name]) || null;
 };
 
+export const nativePlugin = plugin;
+export const nativePlatform = () => (isNative() ? cap().getPlatform() : 'web');
+
 // Outside links (official portals, airline sites) open in the system's in-app
 // browser so the traveller can come straight back to the app.
 function openExternal(url) {

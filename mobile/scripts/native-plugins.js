@@ -5,5 +5,6 @@ import { SystemBars } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { SplashScreen } from '@capacitor/splash-screen';
+import { PushNotifications } from '@capacitor/push-notifications';
 
-window.BoardrightNative = { App, Browser, SplashScreen, SystemBars };
+window.BoardrightNative = { App, Browser, SplashScreen, SystemBars, PushNotifications };

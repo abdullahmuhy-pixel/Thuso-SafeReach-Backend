@@ -60,3 +60,31 @@ export function patchAndroidSigning(gradle) {
   out = out.replace(/buildTypes\s*\{\s*release\s*\{/, m => m + '\n            if (System.getenv("ANDROID_KEYSTORE_PATH")) { signingConfig signingConfigs.release }');
   return out;
 }
+
+// Notifications (Firebase): the small white icon in the status bar, and the
+// channel notifications arrive on. Both go inside <application>.
+export const PUSH_ICON = 'ic_stat_boardright';
+export const PUSH_CHANNEL = 'alerts';
+export const PUSH_ICON_XML = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:translateX="-9">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+            android:pathData="M166 168H290C330 168 352 192 352 222C352 244 340 262 322 270C348 279 364 301 364 330C364 364 338 388 300 388H166ZM222 216H284C300 216 306 224 306 233C306 243 300 250 284 250H222ZM222 294H292C308 294 314 304 314 318C314 332 308 342 292 342H222Z" />
+    </group>
+</vector>
+`;
+
+export function patchAndroidPush(xml) {
+  const metas = [
+    ['com.google.firebase.messaging.default_notification_icon', `android:resource="@drawable/${PUSH_ICON}"`],
+    ['com.google.firebase.messaging.default_notification_channel_id', `android:value="${PUSH_CHANNEL}"`],
+  ];
+  let out = xml;
+  for (const [name, attr] of metas) {
+    if (out.includes(`"${name}"`)) continue;
+    out = out.replace(/(<application\b[^>]*>)/, `$1\n        <meta-data android:name="${name}" ${attr} />`);
+  }
+  return out;
+}

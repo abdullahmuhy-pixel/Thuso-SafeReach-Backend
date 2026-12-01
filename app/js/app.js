@@ -146,6 +146,7 @@ async function boot() {
   if (navigator.onLine) flushQueue();
   safety.initShake(ctx);
   try { initNative(); } catch (e) { console.error('native setup failed', e); }
+  if (isNative()) refreshPush('app');
   // The store apps ship their files inside the app, so they need no service worker.
   if ('serviceWorker' in navigator && location.protocol !== 'file:' && !isNative()) {
     navigator.serviceWorker.register('sw.js').then(() => refreshPush('app')).catch(() => {});

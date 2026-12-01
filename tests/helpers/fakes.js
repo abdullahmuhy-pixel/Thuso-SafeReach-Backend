@@ -138,7 +138,7 @@ const NotificationDispatcher = { dispatchAlert: async alert => { state.dispatche
 const PushSubscriptionRepository = {
   async upsert(d) {
     const i = state.pushSubs.findIndex(s => s.endpoint === d.endpoint);
-    const s = { _id: i >= 0 ? state.pushSubs[i]._id : oid(), failures: 0, lastSentAt: null, ...d, userId: String(d.userId) };
+    const s = { _id: i >= 0 ? state.pushSubs[i]._id : oid(), failures: 0, lastSentAt: null, kind: 'web', platform: 'web', ...d, userId: String(d.userId) };
     if (i >= 0) state.pushSubs[i] = s; else state.pushSubs.push(s);
     return s;
   },

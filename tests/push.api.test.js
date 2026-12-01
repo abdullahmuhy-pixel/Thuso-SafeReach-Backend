@@ -53,6 +53,25 @@ describe('push subscriptions', () => {
     assert.equal((await app.api('GET', '/api/push/status', { token: m.token })).body.devices, 0);
   });
 
+  it('take the Android app token once Firebase is set up', async () => {
+    const m = await addUser();
+    const body = { fcmToken: 'cXy7:APA91b' + 'A'.repeat(60), platform: 'android' };
+    delete process.env.FIREBASE_SERVICE_ACCOUNT;
+    assert.equal((await app.api('POST', '/api/push/subscribe', { token: m.token, body })).status, 503);
+    const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+    process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify({ project_id: 'p', client_email: 'a@p.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) });
+    try {
+      assert.equal((await app.api('POST', '/api/push/subscribe', { token: m.token, body: { fcmToken: 'bad token!' } })).status, 400);
+      const r = await app.api('POST', '/api/push/subscribe', { token: m.token, body });
+      assert.equal(r.status, 201);
+      assert.equal((await app.api('GET', '/api/push/key')).body.appPush, true);
+      await notifyUsers([m.user._id], { title: 'Hello' });
+      assert.equal(sent.length, 1);
+      const saved = state.pushSubs.find(x => x.userId === String(m.user._id));
+      assert.deepEqual({ kind: saved.kind, platform: saved.platform, token: saved.token }, { kind: 'fcm', platform: 'android', token: body.fcmToken });
+    } finally { delete process.env.FIREBASE_SERVICE_ACCOUNT; }
+  });
+
   it('only let staff subscribe the desk', async () => {
     const m = await addUser();
     const r = await app.api('POST', '/api/push/subscribe', { token: m.token, body: { subscription: sub(), app: 'desk' } });
