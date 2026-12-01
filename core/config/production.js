@@ -37,6 +37,8 @@ function checkConfig(env = process.env) {
     'Travellers need a way to pay quotes.');
   add('returnUrl', 'App address for payment returns (PUBLIC_APP_URL)', !env.PAYSTACK_SECRET_KEY || /^https:\/\//.test(env.PUBLIC_APP_URL || ''), false,
     'Paystack sends travellers back here after paying.');
+  add('app_push', 'Notifications in the Android app (FIREBASE_SERVICE_ACCOUNT)', (() => { try { const a = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT || '{}'); return !!(a.client_email && a.private_key && a.project_id); } catch { return false; } })(), false,
+    'Firebase > Project settings > Service accounts > Generate new private key; paste the whole file. Browsers get notifications without it.');
   add('worker', 'Appointment slot worker token (APPOINTMENTS_WORKER_TOKEN)', (env.APPOINTMENTS_WORKER_TOKEN || '').length >= 32, false,
     'Only needed when the Spain slot-alert worker runs.');
   add('cors', 'Allowed web addresses (CORS_ORIGIN)', !env.CORS_ORIGIN || /https:\/\/localhost/.test(env.CORS_ORIGIN) && /capacitor:\/\/localhost/.test(env.CORS_ORIGIN), false,

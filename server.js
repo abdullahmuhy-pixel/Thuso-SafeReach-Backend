@@ -134,6 +134,13 @@ async function start() {
 
   const port = process.env.PORT || 4000;
   app.listen(port, () => console.log(`[server] ${brand().name} API running on port ${port} — modules: ${modules.map(m => m.id).join(', ')}`));
+  // Check once that Google accepts the Firebase key, so a bad paste shows in the logs.
+  const fcm = require('./core/push/fcm');
+  if (process.env.FIREBASE_SERVICE_ACCOUNT && process.env.NODE_ENV !== 'test') {
+    fcm.accessToken()
+      .then(t => console.log(t ? `[push] Firebase sign-in works (project ${fcm.serviceAccount().project_id})` : '[push] Firebase not configured'))
+      .catch(e => console.error(`[push] Firebase sign-in failed: ${e.message}`));
+  }
 }
 
 // Only boot (database + sweeper + listener) when run directly with
