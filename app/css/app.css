@@ -426,3 +426,21 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
 .hotel-photo { width: 100%; height: 170px; object-fit: cover; display: block; background: var(--surface-2); }
 .hotel-body { padding: 14px 16px 16px; }
 @media (min-width: 640px) { .card.hotel { grid-template-columns: 220px 1fr; } .hotel-photo { height: 100%; min-height: 170px; } }
+
+/* Airport and city picker (flights From / To) */
+.field.combo { display: grid; gap: 6px; position: relative; min-width: 0; }
+.combo-label { font-size: .875rem; font-weight: 600; color: var(--text-2); }
+.suggest {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 30; margin: 4px 0 0; padding: 4px; list-style: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: var(--shadow);
+  max-height: 320px; overflow-y: auto;
+}
+@media (min-width: 700px) { .suggest { min-width: 320px; } .cols > .combo:last-child .suggest { left: auto; } }
+.suggest li { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; cursor: pointer; color: var(--text); }
+.suggest li[aria-selected="true"], .suggest li:hover { background: var(--brand-soft); }
+.suggest .suggest-text { display: grid; min-width: 0; flex: 1; }
+.suggest .suggest-main { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest .suggest-sub { font-size: .8rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.suggest .suggest-code { font-weight: 700; color: var(--brand-strong); }
+.suggest li.suggest-empty { cursor: default; color: var(--text-2); font-size: .875rem; }
+.suggest li.suggest-empty:hover { background: none; }

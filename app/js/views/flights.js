@@ -20,18 +20,129 @@ function demoNotice(demo) {
   return demo ? h('div.notice', h('b', 'Sample prices. '), 'No fare source is connected yet, so these fares are examples for testing, not real prices.') : null;
 }
 
+// ── From / To boxes: type a city, airport or code, pick from the list ──────
+// The visible box shows "Lagos (LOS)"; a hidden input carries the code the
+// search needs. Names of chosen places are kept so later visits show them.
+const PLACE_LABELS = 'flightPlaceLabels';
+const CODE = /^[A-Za-z]{3}$/;
+let comboSeq = 0;
+
+const placeLabel = p => `${p.name} (${p.code})`;
+function rememberPlace(code, label) {
+  const all = store.get(PLACE_LABELS, {});
+  all[code] = label;
+  const keys = Object.keys(all);
+  if (keys.length > 60) delete all[keys[0]];
+  store.set(PLACE_LABELS, all);
+}
+export function placeName(code) {
+  return (code && store.get(PLACE_LABELS, {})[code]) || code || '';
+}
+
+function placeField(label, name, code, placeholder) {
+  const listId = `places-${name}-${++comboSeq}`;
+  const hidden = h('input', { type: 'hidden', name, value: code || '' });
+  const input = h('input', {
+    type: 'text', autocomplete: 'off', spellcheck: 'false', role: 'combobox', 'aria-autocomplete': 'list',
+    'aria-expanded': 'false', 'aria-controls': listId, placeholder, value: code ? placeName(code) : '',
+  });
+  const list = h('ul.suggest', { id: listId, role: 'listbox', hidden: true });
+  let items = [];
+  let active = -1;
+  let timer = null;
+  let asked = 0;
+
+  const open = yes => { list.hidden = !yes; input.setAttribute('aria-expanded', yes ? 'true' : 'false'); };
+  const highlight = i => {
+    active = i;
+    [...list.children].forEach((li, n) => li.setAttribute('aria-selected', n === i ? 'true' : 'false'));
+    const li = list.children[i];
+    if (li) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); } else input.removeAttribute('aria-activedescendant');
+  };
+  const choose = p => {
+    const text = placeLabel(p);
+    hidden.value = p.code; input.value = text; rememberPlace(p.code, text);
+    items = []; open(false);
+  };
+  const render = (places, term) => {
+    items = places; active = -1;
+    if (!places.length) {
+      list.replaceChildren(h('li.suggest-empty', CODE.test(term) ? `Search with the code ${term.toUpperCase()}` : 'No airport or city found. Try another spelling or the 3-letter code.'));
+      open(true); return;
+    }
+    list.replaceChildren(...places.map((p, i) => {
+      const where = p.type === 'city' ? `All airports${p.country ? ', ' + p.country : ''}` : [p.city, p.country].filter(Boolean).join(', ');
+      return h('li', { id: `${listId}-${i}`, role: 'option', 'aria-selected': 'false',
+        onpointerdown: e => { e.preventDefault(); choose(p); } },
+        icon(p.type === 'city' ? 'pin' : 'plane', 'sm'),
+        h('span.suggest-text', h('span.suggest-main', p.name), h('span.suggest-sub', where)),
+        h('span.suggest-code', p.code));
+    }));
+    open(true);
+  };
+  const lookup = async term => {
+    const mine = ++asked;
+    let r;
+    try { r = await get(`/flights/places?q=${encodeURIComponent(term)}`, { auth: false }); } catch { r = { places: [] }; }
+    if (mine !== asked || input.value.trim() !== term) return; // a newer keystroke won
+    const places = r.places || [];
+    if (document.activeElement !== input) { if (!hidden.value && places.length) choose(places[0]); return; } // left the box already
+    render(places, term);
+  };
+
+  input.addEventListener('input', () => {
+    const term = input.value.trim();
+    hidden.value = CODE.test(term) ? term.toUpperCase() : ''; // a typed code works on its own
+    clearTimeout(timer);
+    if (term.length < 2) { asked++; items = []; open(false); return; }
+    timer = setTimeout(() => lookup(term), 220);
+  });
+  input.addEventListener('keydown', e => {
+    if (list.hidden || !items.length) { if (e.key === 'Escape') open(false); return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); highlight((active + 1) % items.length); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); highlight((active - 1 + items.length) % items.length); }
+    else if (e.key === 'Enter') { e.preventDefault(); choose(items[Math.max(active, 0)]); }
+    else if (e.key === 'Escape') { e.preventDefault(); open(false); }
+  });
+  input.addEventListener('focus', () => input.select());
+  input.addEventListener('blur', () => {
+    // Leaving the box after typing "Lagos" takes the top suggestion.
+    if (!hidden.value && items.length) choose(items[0]);
+    open(false);
+  });
+
+  const field = h('div.field.combo', h('label', { for: listId + '-in', class: 'combo-label' }, label), input, list, hidden);
+  input.id = listId + '-in';
+  return {
+    el: field,
+    get code() { return hidden.value; },
+    get text() { return input.value; },
+    set(code, text) { hidden.value = code; input.value = text; },
+  };
+}
+
+function swapPlaces(a, b) {
+  const [code, text] = [a.code, a.text];
+  a.set(b.code, b.text); b.set(code, text);
+}
+
+function needPlaces(from, to) {
+  if (!from.code) { toast('Choose where you fly from in the list, or type a 3-letter code'); return false; }
+  if (!to.code) { toast('Choose where you fly to in the list, or type a 3-letter code'); return false; }
+  if (from.code === to.code) { toast('From and To must be different'); return false; }
+  return true;
+}
+
 // ── Search ──────────────────────────────────────────────────────────────────
 function searchForm(q, onSubmit) {
   const last = store.get('lastFlightSearch', {});
   const v = k => q[k] ?? last[k] ?? '';
   const depart = v('depart') || addDaysIso(isoToday(), 21);
+  const from = placeField('From', 'origin', v('origin') || 'JNB', 'City or airport');
+  const to = placeField('To', 'destination', v('destination'), 'City or airport');
   const form = h('form.form', { novalidate: true },
-    h('div.cols',
-      h('label.field', 'From', h('input', { name: 'origin', value: v('origin') || 'JNB', maxlength: 3, autocapitalize: 'characters', placeholder: 'JNB', required: true })),
-      h('label.field', 'To', h('input', { name: 'destination', value: v('destination'), maxlength: 3, autocapitalize: 'characters', placeholder: 'LOS', required: true }))),
-    h('button.btn.ghost.sm', { type: 'button', style: 'justify-self:start', onclick: () => {
-      const [o, d] = [form.origin, form.destination]; [o.value, d.value] = [d.value, o.value];
-    } }, icon('swap', 'sm'), 'Swap'),
+    h('div.cols', from.el, to.el),
+    h('button.btn.ghost.sm', { type: 'button', style: 'justify-self:start', onclick: () => swapPlaces(from, to) }, icon('swap', 'sm'), 'Swap'),
     h('div.cols',
       h('label.field', 'Depart', h('input', { name: 'depart', type: 'date', min: isoToday(), value: depart, required: true })),
       h('label.field', 'Return (optional)', h('input', { name: 'return', type: 'date', min: isoToday(), value: v('return') }))),
@@ -45,6 +156,7 @@ function searchForm(q, onSubmit) {
     h('button.btn.block', { type: 'submit' }, icon('search', 'sm'), 'Search flights'));
   form.addEventListener('submit', e => {
     e.preventDefault();
+    if (!needPlaces(from, to)) return;
     const d = formData(form);
     d.origin = d.origin.toUpperCase(); d.destination = d.destination.toUpperCase();
     store.set('lastFlightSearch', d);
@@ -93,7 +205,7 @@ async function runSearch(results, q) {
   results.replaceChildren(
     demoNotice(r.demo),
     ...r.warnings.map(w => h('div.notice', w)),
-    h('div.row.between', { style: 'margin-bottom:8px' }, h('h2', { style: 'margin:0' }, `${r.query.origin} to ${r.query.destination}`), h('span.small.muted', `${r.count} option${r.count === 1 ? '' : 's'}`)),
+    h('div.row.between', { style: 'margin-bottom:8px' }, h('h2', { style: 'margin:0' }, `${placeName(r.query.origin)} to ${placeName(r.query.destination)}`), h('span.small.muted', `${r.count} option${r.count === 1 ? '' : 's'}`)),
     sortTabs,
     r.offers.length ? h('div', r.offers.slice(0, 25).map(o => offerCard(o, r.query))) : empty('plane', 'No flights found. Try flexible dates or another airport.'));
 }
@@ -104,7 +216,7 @@ function searchPage(view, route) {
   view.append(tabs('search'), h('div.split', h('div.card.sticky', h('h2', 'Find the cheapest flight'), form), results));
   if (route.query.origin && route.query.destination && route.query.depart) runSearch(results, { ...route.query, adults: Number(route.query.adults || 1), children: Number(route.query.children || 0) });
   else results.append(h('div.card', empty('plane', 'Search to compare fares by price, travel time and stops.'),
-    h('p.small.muted', { style: 'text-align:center' }, 'Use three-letter airport or city codes, for example JNB (Johannesburg), CPT (Cape Town), LOS (Lagos), LHR (London Heathrow), MAD (Madrid).')));
+    h('p.small.muted', { style: 'text-align:center' }, 'Start typing a city or airport, for example Lagos, Cape Town or London, and pick it from the list.')));
 }
 
 // ── Watching a price ────────────────────────────────────────────────────────
@@ -195,12 +307,13 @@ function monthOptions() {
 
 async function calendarPage(view, route) {
   const q = { origin: route.query.origin || store.get('lastFlightSearch', {}).origin || 'JNB', destination: route.query.destination || store.get('lastFlightSearch', {}).destination || 'CPT', month: route.query.month || monthOptions()[0][0] };
-  const form = h('form.form', h('div.cols.three',
-    h('label.field', 'From', h('input', { name: 'origin', value: q.origin, maxlength: 3 })),
-    h('label.field', 'To', h('input', { name: 'destination', value: q.destination, maxlength: 3 })),
+  const from = placeField('From', 'origin', q.origin, 'City or airport');
+  const to = placeField('To', 'destination', q.destination, 'City or airport');
+  const form = h('form.form', { novalidate: true }, h('div.cols.three',
+    from.el, to.el,
     h('label.field', 'Month', h('select', { name: 'month' }, monthOptions().map(([v, l]) => h('option', { value: v, selected: v === q.month }, l))))),
   h('button.btn', { type: 'submit', style: 'justify-self:start' }, 'Show cheapest days'));
-  form.addEventListener('submit', e => { e.preventDefault(); const d = formData(form); go('flights/calendar', { origin: d.origin.toUpperCase(), destination: d.destination.toUpperCase(), month: d.month }); });
+  form.addEventListener('submit', e => { e.preventDefault(); if (!needPlaces(from, to)) return; const d = formData(form); go('flights/calendar', { origin: d.origin.toUpperCase(), destination: d.destination.toUpperCase(), month: d.month }); });
   const box = h('div', skeleton(1));
   view.append(tabs('calendar'), h('div.card', form), h('div', { style: 'margin-top:16px' }, box));
   let r;
@@ -222,7 +335,7 @@ async function calendarPage(view, route) {
     }, h('b', String(i)), h('span', d && !past ? money(d.price, d.currency) : '-')));
   }
   box.replaceChildren(demoNotice(r.demo) || '', h('div.card',
-    h('div.row.between', { style: 'margin-bottom:12px' }, h('h2', { style: 'margin:0' }, `${q.origin} to ${q.destination}`), r.cheapest ? h('span.badge.ok', `Cheapest ${dateLabel(r.cheapest.date)}: ${money(r.cheapest.price, r.cheapest.currency)}`) : null),
+    h('div.row.between', { style: 'margin-bottom:12px' }, h('h2', { style: 'margin:0' }, `${placeName(q.origin)} to ${placeName(q.destination)}`), r.cheapest ? h('span.badge.ok', `Cheapest ${dateLabel(r.cheapest.date)}: ${money(r.cheapest.price, r.cheapest.currency)}`) : null),
     h('div.cal', cells), h('p.small.muted', { style: 'margin:12px 0 0' }, 'One-way fares per adult. Tap a day to see flights.')));
 }
 

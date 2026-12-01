@@ -1,6 +1,6 @@
 // modules/flights/routes/flightRoutes.js — /api/flights
 //
-// Public:   GET /sources · GET /search · GET /calendar
+// Public:   GET /sources · GET /places · GET /search · GET /calendar
 // Signed in: price watches (the robot) and the price-alert inbox
 const express = require('express');
 const rateLimit = require('express-rate-limit');
@@ -13,6 +13,7 @@ const { getSearch, samplesBlocked, NOT_CONNECTED } = require('../services/contex
 const { parseSearchQuery } = require('../services/query');
 const { todayIso, daysBetween } = require('../services/time');
 const { checkWatch } = require('../services/PriceWatchSweeper');
+const { getPlaces } = require('../services/places');
 
 const router = express.Router();
 const MAX_ACTIVE_WATCHES = 10;
@@ -27,6 +28,16 @@ const live = (req, res, next) => (samplesBlocked() ? res.status(503).json({ erro
 router.get('/sources', (req, res) => {
   const s = getSearch();
   res.json({ demo: s.demo, sources: s.sources() });
+});
+
+// Suggestions while typing in From / To. One request per keystroke pause, so
+// a looser limit than search; answers are cached.
+const placesLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false });
+
+router.get('/places', placesLimiter, async (req, res) => {
+  const { places, source } = await getPlaces().search(req.query.q);
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.json({ places, source });
 });
 
 router.get('/search', searchLimiter, live, async (req, res) => {

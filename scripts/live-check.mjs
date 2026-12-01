@@ -59,6 +59,14 @@ const cal = await call('GET', `/flights/calendar?origin=JNB&destination=CPT&mont
 ok(cal.status === 200 || cal.status === 503, 'cheapest-days calendar answers',
   cal.status === 200 ? `${cal.body.days.length} days JNB-CPT from ${cal.body.source}; cheapest ${cal.body.cheapest ? JSON.stringify(cal.body.cheapest) : 'none'}` : `${cal.status} ${(cal.body && cal.body.error) || ''}`);
 
+// From / To suggestions while typing.
+for (const term of ['lagos', 'johannesburg', 'london']) {
+  const pl = await call('GET', `/flights/places?q=${term}`);
+  const list = (pl.body && pl.body.places) || [];
+  ok(pl.status === 200 && list.length > 0, `airport suggestions for "${term}"`,
+    `${pl.body && pl.body.source}: ${list.slice(0, 4).map(x => `${x.type} ${x.name} (${x.code})`).join('; ')}`);
+}
+
 // Live hotel prices (LiteAPI), or a clear "not connected".
 const hs = await call('GET', `/stays/hotels/search?destination=Lagos&checkIn=${inDays(30)}&checkOut=${inDays(33)}&adults=2&currency=NGN`);
 if (hs.status === 200) {
