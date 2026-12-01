@@ -85,6 +85,13 @@ jobs:
             sleep 25
             adb exec-out screencap -p > smoke-android.png
             adb logcat -d -s Capacitor/Console:* Capacitor:* chromium:* > smoke-android-log.txt || true
+      - name: Print smoke results into the log (artifacts are not always reachable)
+        if: always()
+        working-directory: mobile
+        run: |
+          echo "--- console ---"; grep -iE "error|uncaught|failed" smoke-android-log.txt | head -40 || true
+          convert smoke-android.png -resize 360x -quality 70 smoke-small.jpg
+          echo "SMOKE_IMG_BEGIN"; base64 -w 0 smoke-small.jpg; echo; echo "SMOKE_IMG_END"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -138,6 +145,9 @@ jobs:
           sleep 25
           xcrun simctl io "$DEVICE" screenshot smoke-ios.png
           xcrun simctl spawn "$DEVICE" log show --last 2m --predicate 'process == "App"' --style compact > smoke-ios-log.txt || true
+          echo "--- console ---"; grep -iE "error|uncaught|failed" smoke-ios-log.txt | grep -v "^Filtering" | head -40 || true
+          sips -Z 720 -s format jpeg -s formatOptions 60 smoke-ios.png --out smoke-small.jpg > /dev/null
+          echo "SMOKE_IMG_BEGIN"; base64 -i smoke-small.jpg | tr -d '\n'; echo; echo "SMOKE_IMG_END"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
