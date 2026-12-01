@@ -4,6 +4,7 @@ import { get, session, onSessionChange, flushQueue } from './core/api.js';
 import { store } from './core/store.js';
 import { errorBox, toast } from './core/ui.js';
 import { parseHash } from './core/router.js';
+import { initNative, isNative, setStatusBar } from './core/native.js';
 import * as home from './views/home.js';
 import * as flights from './views/flights.js';
 import * as appointments from './views/appointments.js';
@@ -75,6 +76,7 @@ function applyTheme(choice = store.get('theme', 'system')) {
   themeBtn.querySelector('use').setAttribute('href', dark ? '#i-sun' : '#i-moon');
   themeBtn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
   document.querySelector('meta[name="theme-color"]').content = dark ? '#151d22' : '#0f6b63';
+  setStatusBar(dark);
 }
 themeBtn.addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -139,7 +141,9 @@ async function boot() {
   setInterval(refreshAlertsDot, 120000);
   if (navigator.onLine) flushQueue();
   safety.initShake(ctx);
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  initNative();
+  // The store apps ship their files inside the app, so they need no service worker.
+  if ('serviceWorker' in navigator && location.protocol !== 'file:' && !isNative()) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 }

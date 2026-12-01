@@ -1,0 +1,30 @@
+{
+  "name": "thuso-travel-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Google Play and App Store builds of the Thuso Travel traveller app (Capacitor shell around ../app).",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "add:android": "npx cap add android && npx capacitor-assets generate --android && node scripts/patch-native.mjs android",
+    "add:ios": "npx cap add ios && npx capacitor-assets generate --ios && node scripts/patch-native.mjs ios",
+    "sync": "npm run build:web && npx cap sync",
+    "open:android": "npx cap open android",
+    "open:ios": "npx cap open ios",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/browser": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "@capacitor/splash-screen": "^8.0.0",
+    "@capacitor/status-bar": "^8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

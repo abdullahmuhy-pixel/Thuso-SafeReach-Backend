@@ -1,0 +1,16 @@
+{
+  "appId": "com.thusotravel.app",
+  "appName": "Thuso Travel",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 2000,
+      "launchAutoHide": true,
+      "backgroundColor": "#0f6b63",
+      "showSpinner": false
+    }
+  }
+}

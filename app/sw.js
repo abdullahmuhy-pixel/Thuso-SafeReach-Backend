@@ -5,7 +5,7 @@ const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg',
   'js/app.js', 'js/core/api.js', 'js/core/ui.js', 'js/core/store.js', 'js/core/geo.js', 'js/core/router.js',
   'js/views/home.js', 'js/views/flights.js', 'js/views/appointments.js', 'js/views/safety.js',
-  'js/views/trips.js', 'js/views/profile.js', 'desk.html', 'js/desk.js', 'js/desk/views.js', 'js/desk/agency.js', 'js/desk/requests.js', 'js/privacy.js',
+  'js/views/trips.js', 'js/views/profile.js', 'desk.html', 'js/desk.js', 'js/desk/views.js', 'js/desk/agency.js', 'js/desk/requests.js', 'js/privacy.js', 'js/core/native.js',
   'data/emergency-numbers.json', 'data/phrases.json', 'data/guide.json',
 ];
 
