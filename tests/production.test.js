@@ -92,3 +92,25 @@ describe('live server', () => {
     }
   });
 });
+
+describe('health check and the API rate limit', () => {
+  const { startApp } = require('./helpers/setup');
+  let app;
+  before(async () => { app = await startApp(); });
+  after(async () => { await app.close(); });
+
+  it('health check is never rate limited (the host calls it every few seconds)', async () => {
+    for (let i = 0; i < 1600; i++) {
+      const r = await fetch(app.base + '/api/health');
+      await r.arrayBuffer();
+      if (r.status !== 200) assert.fail(`call ${i + 1} returned ${r.status}`);
+    }
+  });
+  it('the general limit allows a busy office, not just 100 calls', async () => {
+    const r = await fetch(app.base + '/api/platform');
+    await r.arrayBuffer();
+    assert.equal(r.status, 200);
+    const policy = r.headers.get('ratelimit-limit') || (r.headers.get('ratelimit-policy') || '').split(';')[0];
+    assert.ok(Number(policy) >= 1000, 'limit ' + policy);
+  });
+});

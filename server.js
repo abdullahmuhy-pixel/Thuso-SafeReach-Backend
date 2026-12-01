@@ -60,11 +60,18 @@ app.use(express.json({
   verify: (req, res, buf) => { if (req.originalUrl.startsWith('/api/agency/payments/')) req.rawBody = Buffer.from(buf); },
 }));
 
+// Health check for the host. Mounted before the rate limiter: Render calls it
+// every few seconds, and counting those calls once got the server marked
+// unhealthy (429) and restarted every ten minutes.
+app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
+
 // General API rate limit — DDoS / brute-force mitigation. Login routes have
 // their own tighter limiter (see modules/accounts/routes/authRoutes.js).
+// Per IP address; an agency office or a mobile network can put many people
+// behind one address, so the default allows normal use by a busy office.
 app.use(rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: Number(process.env.API_RATE_LIMIT) || 1500,
   standardHeaders: true,
   legacyHeaders: false,
 }));
@@ -82,8 +89,6 @@ app.get('/api/platform', (req, res) => res.json({
   version,
   modules: modules.map(({ id, name, description }) => ({ id, name, description })),
 }));
-
-app.get('/api/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 
 // Is everything set up? Admins only; shows yes/no per setting, never values.
 app.get('/api/admin/readiness', authenticate, requireRole('admin'), (req, res) => {
