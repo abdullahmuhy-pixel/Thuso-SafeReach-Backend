@@ -73,7 +73,7 @@ describe('push subscriptions', () => {
     const m = await addUser();
     await app.api('POST', '/api/push/subscribe', { token: m.token, body: { subscription: sub() } });
     const r = await app.api('DELETE', '/api/auth/me', { token: m.token, body: { password: m.password } });
-    assert.equal(r.status, 200, JSON.stringify(r.body));
+    assert.equal(r.status, 204, JSON.stringify(r.body));
     assert.equal(state.pushSubs.filter(s => s.userId === String(m.user._id)).length, 0);
   });
 });
