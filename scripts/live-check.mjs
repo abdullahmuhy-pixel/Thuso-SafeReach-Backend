@@ -29,8 +29,21 @@ for (const page of ['/app/', '/app/privacy.html', '/app/desk.html']) {
   const r = await fetch(SITE + page);
   ok(r.status === 200, 'page ' + page, r.status);
 }
-const flights = await call('GET', '/flights/search?origin=JNB&destination=LOS&departDate=2027-03-01');
-ok(flights.status === 503 || flights.status === 200, 'flight search answers', `${flights.status} ${flights.body && flights.body.error ? flights.body.error : ''}`);
+// Flight prices: real fares once TRAVELPAYOUTS_TOKEN (or DUFFEL_TOKEN) is set,
+// otherwise a clear 503 "not connected yet".
+const inDays = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const flights = await call('GET', `/flights/search?origin=JNB&destination=LOS&depart=${inDays(45)}`);
+if (flights.status === 200) {
+  const b = flights.body || {};
+  const c = b.cheapest;
+  ok(!b.demo && Array.isArray(b.offers), 'flight search returns real fares',
+    `${b.count} fares JNB-LOS from ${(b.sources || []).map(x => x.name || x.id || x).join(', ')}; cheapest ${c ? c.price.amount + ' ' + c.price.currency : 'none'}${b.warnings && b.warnings.length ? '; warnings: ' + b.warnings.join(' ') : ''}`);
+} else {
+  ok(flights.status === 503, 'flight search answers (prices not connected)', `${flights.status} ${flights.body && flights.body.error ? flights.body.error : ''}`);
+}
+const cal = await call('GET', `/flights/calendar?origin=JNB&destination=CPT&month=${inDays(45).slice(0, 7)}`);
+ok(cal.status === 200 || cal.status === 503, 'cheapest-days calendar answers',
+  cal.status === 200 ? `${cal.body.days.length} days JNB-CPT from ${cal.body.source}; cheapest ${cal.body.cheapest ? JSON.stringify(cal.body.cheapest) : 'none'}` : `${cal.status} ${(cal.body && cal.body.error) || ''}`);
 
 // Individual traveller
 const me = await call('POST', '/auth/register', { body: { fullName: 'Live Check', phoneNumber: phone(), password: PASSWORD } });
