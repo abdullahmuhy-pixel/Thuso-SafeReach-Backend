@@ -117,20 +117,6 @@ async function incidents(view, route, ctx) {
       td('', i.reviewedBy ? h('span.badge.ok', 'Reviewed') : h('button.btn.sm.secondary', { onclick: () => review(i, ctx) }, 'Mark reviewed'))))) : h('div.card', empty('check', 'Nothing to review.')));
 }
 
-// ── Customers ───────────────────────────────────────────────────────────────
-async function customers(view, route) {
-  const list = await get('/coordinator/members');
-  const q = (route.query.q || '').toLowerCase();
-  const shown = list.filter(u => !q || u.fullName.toLowerCase().includes(q) || u.phoneNumber.includes(q));
-  const search = h('input', { type: 'search', placeholder: 'Search by name or number', value: route.query.q || '', 'aria-label': 'Search customers' });
-  search.addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = '#/customers' + (search.value ? '?q=' + encodeURIComponent(search.value) : ''); });
-  view.append(head('Customers', `${list.length} traveller account${list.length === 1 ? '' : 's'}`),
-    h('div.toolbar', search, h('button.btn.secondary', { onclick: () => { location.hash = '#/customers' + (search.value ? '?q=' + encodeURIComponent(search.value) : ''); } }, icon('search', 'sm'), 'Search')),
-    shown.length ? table(['Name', 'Mobile', 'Branch', 'Joined'], shown.map(u => h('tr',
-      td('Name', h('b', u.fullName)), td('Mobile', h('a', { href: 'tel:' + u.phoneNumber }, u.phoneNumber)),
-      td('Branch', u.ngoBranch ? u.ngoBranch.branchName : 'Unassigned'), td('Joined', new Date(u.createdAt).toLocaleDateString())))) : h('div.card', empty('users', 'No customers match.')));
-}
-
 // ── Appointments ────────────────────────────────────────────────────────────
 const APPT_STATUS = { no_slots: ['', 'No slots'], available: ['ok', 'Slots open'], captcha: ['warn', 'Verification'], blocked: ['warn', 'Portal busy'], maintenance: ['warn', 'Maintenance'], layout_changed: ['danger', 'Portal changed'], error: ['warn', 'Check failed'] };
 async function appointments(view) {
@@ -306,6 +292,10 @@ function setup2fa(ctx) {
 // ── More (phones: the screens that do not fit in the tab bar) ───────────────
 async function more(view, route, ctx) {
   const items = [
+    ['#/checkins', 'clock', 'Check-ins'],
+    ['#/incidents', 'file', 'Incidents'],
+    ctx.modules.includes('agency') ? ['#/trips', 'calendar', 'Trips'] : null,
+    ctx.modules.includes('agency') ? ['#/reports', 'live', 'Reports'] : null,
     ctx.modules.includes('appointments') ? ['#/appointments', 'calendar', 'Appointment alerts'] : null,
     ctx.isAdmin ? ['#/staff', 'key', 'Staff and accounts'] : null,
     ctx.isAdmin ? ['#/branches', 'building', 'Branches'] : null,
@@ -314,11 +304,13 @@ async function more(view, route, ctx) {
   view.append(head('More'), h('div.grid.two', items.map(([href, ic, label]) => h('a.card.link.tool', { href }, h('span.tool-icon', icon(ic)), h('div', h('h3', { style: 'margin:10px 0 0' }, label))))));
 }
 
+import { AGENCY_ROUTES } from './agency.js';
+
 export const ROUTES = {
+  ...AGENCY_ROUTES,
   live: { title: 'Live', render: live },
   checkins: { title: 'Check-ins', render: checkins },
   incidents: { title: 'Incidents', render: incidents },
-  customers: { title: 'Customers', render: customers },
   appointments: { title: 'Appointment alerts', render: appointments },
   staff: { title: 'Staff', render: staff },
   branches: { title: 'Branches', render: branches },

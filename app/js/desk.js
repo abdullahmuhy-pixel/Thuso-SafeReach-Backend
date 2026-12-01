@@ -74,7 +74,8 @@ async function render() {
   nav.querySelectorAll('[data-module]').forEach(a => a.classList.toggle('hidden', !ctx.modules.includes(a.dataset.module)));
   const route = parseHash();
   const name = views.ROUTES[route.name] ? route.name : 'live';
-  nav.querySelectorAll('a').forEach(a => (a.dataset.route === name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  const navName = views.ROUTES[name].nav || name;
+  nav.querySelectorAll('a').forEach(a => (a.dataset.route === navName ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   if (desktop.matches && !wide.matches) setMenu(false);
   const mine = ++seq;
   const fresh = h('div');
@@ -116,6 +117,8 @@ themeBtn.addEventListener('click', () => { const t = document.documentElement.da
 // normal, branch-scoped API. If the stream drops, poll every 30 s.
 const RELEVANT = {
   live: ['sos', 'sos_resolved', 'checkin_escalated', 'incident', 'incident_reviewed', 'appointment_slots'],
+  quotes: ['quote_accepted'], quote: ['quote_accepted', 'payment_received'],
+  bookings: ['quote_accepted', 'payment_received'], booking: ['payment_received'], reports: ['quote_accepted', 'payment_received'],
   incidents: ['incident', 'incident_reviewed', 'checkin_escalated'],
   checkins: ['checkin_escalated'],
   appointments: ['appointment_slots'],

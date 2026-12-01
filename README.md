@@ -9,7 +9,7 @@ serves every product line:
 | SafeReach (safety) | Check-in timers, SOS, incident reports, coordinator response desk | Live |
 | Flights | Cheapest-fare search, fare calendar, price watches with drop alerts | Live |
 | Appointments | Alerts when visa, residence and ID appointment slots open (Spain live; UK, South Africa, Nigeria next) | Live |
-| Agency | Trips, quotes, bookings, payments, customer records | Planned |
+| Agency | Customers, trips (itineraries), quotes, bookings, payments (Paystack, EFT, cash), reports | Live |
 
 The business name lives in `.env` (`BRAND_NAME`), so renaming is a settings
 change. The full plan is in [`docs/PLATFORM.md`](docs/PLATFORM.md).
@@ -56,6 +56,7 @@ modules/
   safety/            SafeReach: check-ins, SOS, incidents, coordinator desk, sweeper
   flights/           fare providers, search robot, price watches + sweeper, alert inbox
   appointments/      appointment watches, worker API, alert rules, staff desk
+  agency/            customers, trips, quotes, bookings, Paystack payments, reports
 workers/
   slotwatch/         Python + Playwright worker that checks government portals
 app/                 the redesigned traveller web app, served at /app/ (see below)
@@ -159,6 +160,9 @@ What staff get:
 | Appointments | `GET /api/appointments/catalog`; `/api/appointments/watches` (create, list, get, update, delete), `/alerts` | Public; any signed-in user |
 | Appointments desk | `GET /api/appointments/desk` (watches, open slots, worker health) | Coordinator, admin |
 | Appointments worker | `GET /api/appointments/worker/watches`, `POST /results` | Worker token |
+| Agency (staff) | `/api/agency/customers`, `/trips`, `/quotes` (create, edit draft, send, cancel), `/bookings` (record payment, cancel), `/reports`, `/config` | Coordinator, admin |
+| Agency (traveller) | `GET /api/agency/my/summary`; accept or decline a quote; `POST /my/bookings/:id/pay` (Paystack); `POST /my/payments/verify` | Signed-in traveller |
+| Payments | `POST /api/agency/payments/paystack/webhook` (signature checked on the raw body) | Paystack |
 | Platform | `GET /api/platform` (brand name and enabled modules) | Public |
 | Health | `GET /api/health` | Public |
 

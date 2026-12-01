@@ -29,7 +29,7 @@ nothing to change.
    │   safety        SafeReach check-ins, SOS, incidents        (live)          │
    │   flights       search, fare calendar, price watches       (live)          │
    │   appointments  appointment watches, alerts, staff desk    (live)          │
-   │   agency        trips, quotes, bookings, payments, CRM     (planned)       │
+   │   agency        customers, trips, quotes, bookings, pay    (live)          │
    └───────────────────────────────────┬────────────────────────────────────────┘
                                        │ MongoDB Atlas
    workers/slotwatch (Python) ─────────┘ reads appointment watches from the API,
@@ -147,7 +147,7 @@ pip install -r requirements.txt && playwright install chromium
 PLATFORM_API_URL=https://your-api PLATFORM_WORKER_TOKEN=... python -m slotwatch platform
 ```
 
-## 4. Agency module (planned)
+## 4. Agency module (live)
 
 - **Customers:** profiles, passport expiry reminders, documents.
 - **Trips:** flights + appointments + safety plan in one itinerary.
@@ -176,7 +176,8 @@ Replace the three pages with one app and one staff desk.
 | 3 | Appointments module: API, slotwatch worker moved in and connected | Done |
 | 4a | Traveller web app redesign, responsive for phone, tablet, laptop and desktop (decisions in `docs/SAFEREACH_AUDIT.md`) | Done |
 | 4b | Agency desk (replaces `coordinator.html`), live updates by server-sent events | Done |
-| 5 | Agency module: customers, trips, quotes, payments | Next |
+| 5 | Agency module: customers, trips, quotes, bookings, payments, reports | Done |
+| 5b | Appointments: Nigeria, South Africa, UK, for hard and everyday services (one country at a time) | Next |
 | 6 | Launch: own repository and name, domain, production hosting, privacy policy | |
 
 ## 7. Business and legal notes

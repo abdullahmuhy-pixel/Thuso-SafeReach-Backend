@@ -333,7 +333,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
 .stats { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin-bottom: 16px; }
 @media (min-width: 1024px) { .stats { grid-template-columns: repeat(4, 1fr); } }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
-.stat b { display: block; font-size: 1.8rem; line-height: 1.1; }
+.stat b { display: block; font-size: clamp(1.15rem, 5vw, 1.7rem); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat span { color: var(--text-2); font-size: .85rem; font-weight: 600; }
 .stat.alert { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 .stat.alert span { color: var(--danger); }
@@ -357,3 +357,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); outline:
 .table-card { padding: 4px 16px; overflow-x: auto; }
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .toolbar input, .toolbar select { width: auto; flex: 1; min-width: 160px; }
+
+/* Split with the narrow column on the right (main content first on phones). */
+@media (min-width: 1024px) { .split.rev { grid-template-columns: 1fr 340px; } }
+.list li.row.between > :last-child { white-space: nowrap; margin-left: auto; }

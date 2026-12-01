@@ -80,6 +80,18 @@ export async function render(view, route, ctx) {
     ? h('a.card.link.tool', { href: '#/trips' }, h('span.tool-icon', icon('route')), h('div', h('h3', trip.name), h('p.small.muted', { style: 'margin:0' }, `${trip.destination} · ${dateLabel(trip.start)}`)))
     : h('a.card.link.tool', { href: '#/trips' }, h('span.tool-icon', icon('route')), h('div', h('h3', 'No trip planned'), h('p.small.muted', { style: 'margin:0' }, 'Add your next journey to keep its details in one place.'))));
 
+  if (session.signedIn && ctx.modules.includes('agency')) {
+    get('/agency/my/summary').then(sum => {
+      if (!sum.linked) return;
+      const waiting = sum.quotes.filter(q => q.canAnswer);
+      const due = sum.bookings.filter(b => b.balanceCents > 0 && b.status !== 'cancelled');
+      if (waiting.length) top.prepend(h('a.card.link.tool', { href: '#/trips/quotes' }, h('span.tool-icon', icon('file')),
+        h('div', h('h3', `${waiting.length} quote${waiting.length > 1 ? 's' : ''} waiting for you`), h('p.small.muted', { style: 'margin:0' }, 'Review and accept to book.'))));
+      if (due.length) top.prepend(h('a.card.link.tool', { href: '#/trips/bookings' }, h('span.tool-icon', icon('check')),
+        h('div', h('h3', `Payment due on ${due.length} booking${due.length > 1 ? 's' : ''}`), h('p.small.muted', { style: 'margin:0' }, due.map(b => b.number).join(', ')))));
+    }).catch(() => {});
+  }
+
   if (session.signedIn) {
     const recent = h('div.card', h('div.row.between', h('h2', { style: 'margin:0' }, 'Latest alerts'), h('a.small', { href: '#/home/alerts' }, 'See all')), h('div', skeleton(1)));
     top.append(recent);
